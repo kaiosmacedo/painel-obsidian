@@ -70,3 +70,10 @@
 .dia-det-proj { flex: 1; min-width: 0; font-size: .88em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dia-det-area[open] > summary .dia-det-proj { visibility: hidden; }
 .dia-det-area > a.dia-item { border-left: 0; margin-left: 18px; padding: 5px 10px; }
+
+/* o pé do diário: as caixas de escrita lado a lado (o modelo usa o callout "colunas" com um callout por caixa) */
+.diario-painel .callout[data-callout="colunas"] { background: none; border: 0; padding: 0; box-shadow: none; }
+.diario-painel .callout[data-callout="colunas"] > .callout-title { display: none; }
+.diario-painel .callout[data-callout="colunas"] > .callout-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.diario-painel .callout[data-callout="colunas"] .callout { margin: 0; --callout-color: var(--color-base-50-rgb, 128, 128, 128); }
+.dia a.dia-pessoal { color: var(--text-accent); }

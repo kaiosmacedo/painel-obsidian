@@ -80,7 +80,12 @@ O `dia/` é o começo da nota do diário. O modelo está em `modelos/notas/Diari
 - **Em andamento.**
 - **O que andou**, em drill-down: hoje e ontem, cada dia dividido por área. A área fechada mostra a contagem e o projeto mais recente; aberta, um item por projeto com a hora, a máquina (se for a outra), quantas vezes andou e o 💬. Hoje abre sozinho; o resto abre com um clique, e o que a pessoa abriu continua aberto quando a nota se redesenha.
 
-A navegação no alto vai para ontem, para a Home e para amanhã. Embaixo ficam os campos de escrita da pessoa (gratidão, journaling, revisão).
+A navegação no alto vai para ontem, para a Home, para amanhã e para o **diário pessoal** do mesmo dia: o atalho abre a nota (ou cria do modelo `modelos/notas/Diario pessoal - modelo.md`) numa pasta privada, que nenhuma IA lê. Gratidão e journaling ficam lá; o diário do painel é o de trabalho.
+
+- **Colunas:** à esquerda, o que espera por você; à direita, o que está em andamento (curto, em cima) e o drill-down do que andou.
+- **Lembretes:** a agenda mostra as notas de `PASTA_LEMBRETES` com `lembrar:` (datas) no dia e nos três dias antes; no dia, vira um chip. O vigia do kit avisa no Windows.
+- **Pé da nota:** as caixas de escrita (notas do dia e revisão do dia) ficam lado a lado, num callout `colunas` com um callout por caixa; o CSS do `dia/` faz a grade.
+
 
 | Nome no bloco de ajuste de `dia/view.js` | O que é |
 |---|---|
@@ -88,6 +93,8 @@ A navegação no alto vai para ontem, para a Home e para amanhã. Embaixo ficam 
 | `PASTA_REGISTROS`, `PASTA_RECADOS`, `QUADROS_JSON` | O Central do kit: registros, recados por área e as máquinas donas (os recados mostrados são só os das áreas desta máquina) |
 | `NOTA_HABITOS` | A mesma nota de hábitos da Home |
 | `PASTA_DIARIO` | Onde ficam as notas do diário (para a navegação) |
+| `PASTA_LEMBRETES` | As notas de lembrete (`lembrar:` com as datas) |
+| `PASTA_PESSOAL`, `MODELO_PESSOAL` | O diário pessoal (pasta privada) e o modelo dele |
 | `CAMPO_HUMOR` | A propriedade do "Como estou" na nota do dia (`Feeling`; troque se o cofre já usa outra) |
 
 O diário costuma ser pasta privada. O `dia/` não lê nada do diário além do nome e do `Feeling` da nota aberta, e só grava o `Feeling` dela. Para testar, crie a nota `AAAA-MM-DD` numa pasta de teste fora do diário e apague depois.

@@ -1,8 +1,10 @@
 // Dia: o topo da nota do diario.
 // - Faixa "Hoje": como estou (0 a 10, grava "Feeling" na propria nota), os habitos do dia (gravam na nota de habitos,
 //   a mesma da semana na Home) e a agenda (reunioes abertas e recados para esta maquina).
-// - O que espera por mim, com o "pendente" do ultimo registro (o que ficou da conversa anterior), e o que esta em andamento.
-// - O que andou ontem e hoje, em drill-down: dia > area > projeto. Fechado mostra a contagem e o mais recente.
+// - A agenda tambem mostra os lembretes do Central (hoje e os 3 dias seguintes).
+// - Esquerda: o que espera por mim, com o "pendente" do ultimo registro (o que ficou da conversa anterior).
+// - Direita: o que esta em andamento e o que andou ontem e hoje, em drill-down: dia > area > projeto.
+// - No alto, o atalho para o diario pessoal do dia (pasta privada): abre ou cria do modelo, sem ler nada.
 // Le o Central. O dia e o nome da nota (AAAA-MM-DD). Usado pelo modelo do diario (Templates/DailyTemplate.md).
 
 // ---- ajuste
@@ -14,6 +16,9 @@ const NOTA_QUADRO = "Central/Quadro geral.md";
 const NOTA_HABITOS = "Hábitos.md";
 const PASTA_DIARIO = "Diário";
 const CAMPO_HUMOR = "Feeling";
+const PASTA_LEMBRETES = "Central/Lembretes"; // notas com "lembrar:" (datas); aparecem na agenda do dia e nos 3 dias antes
+const PASTA_PESSOAL = "Cérebro/Diário pessoal"; // o diário pessoal (pasta privada: a IA não lê); o painel só abre ou cria a nota do dia
+const MODELO_PESSOAL = "Templates/Diário pessoal.md";
 // ---- fim do ajuste
 
 const chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -36,6 +41,20 @@ const nav = topo.createDiv({ cls: "dia-nav" });
 link(nav, `${PASTA_DIARIO}/${ONTEM}`, "dia-navlink", "‹ ontem");
 link(nav, "Home.md", "dia-navlink", "Home");
 link(nav, `${PASTA_DIARIO}/${chave(desloca(1))}`, "dia-navlink", "amanhã ›");
+// o diário pessoal do mesmo dia: abre, ou cria do modelo (o código roda no Obsidian; nenhuma IA lê a nota)
+const pessoal = nav.createEl("a", { cls: "dia-navlink dia-pessoal", text: "✎ diário pessoal", href: "#" });
+pessoal.onclick = async e => {
+  e.preventDefault();
+  const caminho = `${PASTA_PESSOAL}/${D}.md`;
+  let f = app.vault.getAbstractFileByPath(caminho);
+  if (!f) {
+    if (!app.vault.getAbstractFileByPath(PASTA_PESSOAL)) await app.vault.createFolder(PASTA_PESSOAL);
+    const modelo = app.vault.getAbstractFileByPath(MODELO_PESSOAL);
+    const texto = modelo ? (await app.vault.cachedRead(modelo)).replaceAll("{{date:YYYY-MM-DD}}", D) : `# ${D}\n`;
+    f = await app.vault.create(caminho, texto);
+  }
+  await app.workspace.getLeaf(false).openFile(f);
+};
 
 // ---- dados: os cartoes (o mesmo leitor do Quadro geral, sem desenhar), recados, reunioes e registros
 const q = { alvo: document.createElement("div"), estados: [] };
@@ -60,6 +79,10 @@ for (const a of minhas) {
   }
 }
 const abertas = dv.pages().where(p => p.type === "reuniao" && p.situacao === "aberta" && !p.file.path.startsWith("Templates/")).array();
+const ate = chave(desloca(3));
+const lembretes = dv.pages(`"${PASTA_LEMBRETES}"`).array()
+  .flatMap(p => [].concat(p.lembrar ?? []).map(x => ({ p, d: dataDe(x) })))
+  .filter(x => x.d >= D && x.d <= ate).sort((a, b) => a.d.localeCompare(b.d));
 const andou = dv.pages(`"${PASTA_REGISTROS}"`).where(p => p.file.name.startsWith(ONTEM) || p.file.name.startsWith(D))
   .sort(p => p.file.name, "desc").array();
 
@@ -71,6 +94,8 @@ chip(esperando.length, "esperando você");
 chip(parados, "parados há 3 dias ou mais", true);
 chip(recados.length, recados.length === 1 ? "recado para esta máquina" : "recados para esta máquina", true);
 chip(abertas.length, abertas.length === 1 ? "reunião aberta" : "reuniões abertas", true);
+const lembHoje = lembretes.filter(x => x.d === D).length;
+chip(lembHoje, lembHoje === 1 ? "lembrete hoje" : "lembretes hoje", true);
 if (!resumo.childElementCount) resumo.createSpan({ cls: "dia-chip", text: "Nada esperando você. Bom dia." });
 
 // ---- faixa "Hoje": como estou, habitos e agenda
@@ -136,7 +161,11 @@ desenharHabitos();
 const cAg = cartao("Agenda e recados");
 for (const r of abertas) link(cAg, r.file.path, "dia-linha alerta", `◆ ${r.title ?? r.file.name}`);
 for (const r of recados) link(cAg, r.f.path, "dia-linha alerta", `✉ ${r.area}: ${r.f.basename.replace(/^\d{4}-\d\d-\d\d \d{4} /, "")}`);
-if (!abertas.length && !recados.length) cAg.createDiv({ cls: "dia-vazio", text: "Nada marcado nem recado pendente." });
+for (const x of lembretes) {
+  const falta = Math.round((new Date(x.d + "T00:00") - dia) / 864e5);
+  link(cAg, x.p.file.path, "dia-linha" + (falta ? "" : " alerta"), `⏰ ${falta ? `em ${falta} ${falta === 1 ? "dia" : "dias"}: ` : ""}${x.p.title ?? x.p.file.name}`);
+}
+if (!abertas.length && !recados.length && !lembretes.length) cAg.createDiv({ cls: "dia-vazio", text: "Nada marcado nem recado pendente." });
 
 // ---- duas colunas
 const colunas = raiz.createDiv({ cls: "dia-duas" });
@@ -169,8 +198,9 @@ for (const c of esperando) {
 }
 if (!esperando.length) caixaE.createDiv({ cls: "dia-vazio", text: "Nada esperando você." });
 
-titulo(esq, "Em andamento", null, String(andamento.length));
-const caixaA = esq.createDiv({ cls: "dia-caixa" });
+// em andamento: na coluna da direita, em cima do que andou (curto e fixo; o drill-down abre embaixo dele)
+titulo(dir, "Em andamento", null, String(andamento.length));
+const caixaA = dir.createDiv({ cls: "dia-caixa" });
 for (const c of andamento) {
   const item = link(caixaA, c.link, "dia-item curto");
   item.style.setProperty("--c", cor(c.area));
