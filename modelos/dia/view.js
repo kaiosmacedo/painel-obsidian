@@ -25,7 +25,8 @@ const chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 const dataDe = x => x instanceof Date ? x.toISOString().slice(0, 10) : String(x).slice(0, 10);
 const data = (d, o) => { const t = d.toLocaleDateString("pt-BR", o); return t[0].toUpperCase() + t.slice(1); };
 const link = (pai, caminho, cls, texto = "") => pai.createEl("a", { cls: "internal-link " + cls, text: texto, href: caminho, attr: { "data-href": caminho } });
-const atual = dv.current();
+// nota recém-criada que o Dataview ainda não indexou: usa o caminho do bloco (o humor vem do metadataCache, abaixo)
+const atual = dv.current() ?? { file: { name: dv.currentFilePath.replace(/^.*\//, "").replace(/\.md$/, ""), path: dv.currentFilePath } };
 const m = atual.file.name.match(/^(\d{4})-(\d\d)-(\d\d)$/);
 const dia = m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date(); dia.setHours(0, 0, 0, 0);
 const desloca = n => new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + n);
@@ -82,7 +83,8 @@ const abertas = dv.pages().where(p => p.type === "reuniao" && p.situacao === "ab
 const ate = chave(desloca(3));
 const lembretes = dv.pages(`"${PASTA_LEMBRETES}"`).array()
   .flatMap(p => [].concat(p.lembrar ?? []).map(x => ({ p, d: dataDe(x) })))
-  .filter(x => x.d >= D && x.d <= ate).sort((a, b) => a.d.localeCompare(b.d));
+  .filter(x => x.d >= D && x.d <= ate).sort((a, b) => a.d.localeCompare(b.d))
+  .filter((x, i, todos) => todos.findIndex(y => y.p.file.path === x.p.file.path) === i); // um por nota: a data mais próxima
 const andou = dv.pages(`"${PASTA_REGISTROS}"`).where(p => p.file.name.startsWith(ONTEM) || p.file.name.startsWith(D))
   .sort(p => p.file.name, "desc").array();
 
@@ -106,7 +108,7 @@ const cartao = (titulo) => { const c = faixa.createDiv({ cls: "dia-cartao" }); c
 const cHumor = cartao(D === HOJE ? "Como estou hoje" : "Como estava");
 const arqNota = app.vault.getAbstractFileByPath(atual.file.path);
 // dv.current() e o que o Dataview acabou de indexar (o metadataCache pode estar um passo atras no redesenho)
-const v0 = atual[CAMPO_HUMOR] ?? atual[CAMPO_HUMOR.toLowerCase()];
+const v0 = atual[CAMPO_HUMOR] ?? atual[CAMPO_HUMOR.toLowerCase()] ?? app.metadataCache.getFileCache(arqNota)?.frontmatter?.[CAMPO_HUMOR];
 let humor = v0 === null || v0 === undefined || v0 === "" ? null : Number(v0);
 const rotulo = n => n === null ? "Toque num número" : n <= 2 ? "😞 Dia pesado" : n <= 4 ? "😕 Meio pra baixo" : n <= 6 ? "😐 Normal" : n <= 8 ? "🙂 Bem" : "😄 Ótimo";
 const escala = cHumor.createDiv({ cls: "dia-humor" });
