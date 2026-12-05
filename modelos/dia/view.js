@@ -5,6 +5,8 @@
 // - Esquerda: o que espera por mim, com o "pendente" do ultimo registro (o que ficou da conversa anterior).
 // - Direita: o que esta em andamento e o que andou ontem e hoje, em drill-down: dia > area > projeto.
 // - No alto, o atalho para o diario pessoal do dia (pasta privada): abre ou cria do modelo, sem ler nada.
+// - Na linha do resumo, os alertas do Bom dia (bomdia.ps1 do kit), o combinado de ontem, o "Resumo" (abre o Claude com o
+//   pedido do resumo da manhã) e o "Fechar o dia", que roda a tarefa.
 // Le o Central. O dia e o nome da nota (AAAA-MM-DD). Usado pelo modelo do diario (Templates/DailyTemplate.md).
 
 // ---- ajuste
@@ -19,6 +21,8 @@ const CAMPO_HUMOR = "Feeling";
 const PASTA_LEMBRETES = "Central/Lembretes"; // notas com "lembrar:" (datas); aparecem na agenda do dia e nos 3 dias antes
 const PASTA_PESSOAL = "Cérebro/Diário pessoal"; // o diário pessoal (pasta privada: a IA não lê); o painel só abre ou cria a nota do dia
 const MODELO_PESSOAL = "Templates/Diário pessoal.md";
+const PASTA_DIAS = "Central/Dias"; // o Bom dia de cada máquina (bomdia.ps1 do kit, às 6h30, sem IA): "AAAA-MM-DD MÁQUINA"
+const TAREFA_DIA = "Kit de trabalho - bom dia"; // a tarefa do Windows do bomdia.ps1 -Agendar; o "🌙 Fechar o dia" roda ela
 // ---- fim do ajuste
 
 const chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -64,11 +68,16 @@ const cor = q.cor ?? (() => "var(--text-muted)");
 const cartoes = q.cartoes ?? [];
 const esperando = cartoes.filter(c => c.coluna === "Esperando você");
 const andamento = cartoes.filter(c => c.coluna === "Em andamento");
+// o pendente do ultimo registro, nos dois formatos (na linha do rotulo ou em tarefas embaixo), pelo leitor do quadro
 const pendenteDe = async alvo => {
   const f = app.metadataCache.getFirstLinkpathDest(alvo, "");
   if (!f || f.extension !== "md") return "";
-  return (await app.vault.cachedRead(f)).match(/^- \*\*Pendente:\*\* (.+)$/m)?.[1] ?? "";
+  const texto = await app.vault.cachedRead(f);
+  if (q.itens) return q.itens(texto, "Pendente").filter(i => !i.feito).map(i => i.texto).join(" · ");
+  return texto.match(/^- \*\*Pendente:\*\* (.+)$/m)?.[1] ?? "";
 };
+// o 💬 de um registro: so na maquina que gravou e, depois da troca de conta do Claude, so os da conta nova (conversas.json)
+const conversaDe = p => q.conversaDe ? q.conversaDe(p) : p.conversa && String(p.maquina).toUpperCase() === MAQUINA ? `claude://claude.ai/epitaxy/${p.conversa}` : null;
 let donos = {}; try { donos = JSON.parse(await app.vault.adapter.read(QUADROS_JSON)); } catch { }
 const minhas = Object.keys(donos).filter(a => String(donos[a]).toUpperCase() === MAQUINA);
 const recados = [];
@@ -98,7 +107,48 @@ chip(recados.length, recados.length === 1 ? "recado para esta máquina" : "recad
 chip(abertas.length, abertas.length === 1 ? "reunião aberta" : "reuniões abertas", true);
 const lembHoje = lembretes.filter(x => x.d === D).length;
 chip(lembHoje, lembHoje === 1 ? "lembrete hoje" : "lembretes hoje", true);
+// o Bom dia de cada máquina: os alertas viram chips, e a nota abre pelo "☀ Bom dia"
+const bomdia = dv.pages(`"${PASTA_DIAS}"`).where(p => p.file.name.startsWith(D)).array();
+for (const p of bomdia) {
+  const n = Number(p.andou_sem_registro ?? 0), fx = Number(p.faxina ?? 0);
+  chip(n, n === 1 ? "andou sem registro" : "andaram sem registro", true);
+  if (p.folga_shorts != null && Number(p.folga_shorts) < 4) resumo.createSpan({ cls: "dia-chip alerta", text: `folga dos shorts: ${p.folga_shorts} dias` });
+  const lv = Number(p.lives_sem_reels ?? 0);
+  chip(lv, lv === 1 ? "live gravada sem reels" : "lives gravadas sem reels", true);
+  chip(fx, fx === 1 ? "item na faxina" : "itens na faxina", true);
+  // o "Para amanhã" de ontem: de manhã, quantos; depois que algo anda, quantos andaram
+  const cb = Number(p.combinado_ontem ?? 0), ca = Number(p.combinado_andou ?? 0);
+  if (cb) resumo.createSpan({ cls: "dia-chip", text: ca ? `↪ ${ca} de ${cb} combinados andaram` : `↪ ${cb} ${cb === 1 ? "combinado" : "combinados"} ontem` });
+}
 if (!resumo.childElementCount) resumo.createSpan({ cls: "dia-chip", text: "Nada esperando você. Bom dia." });
+for (const p of bomdia) link(resumo, p.file.path, "dia-chip", bomdia.length > 1 ? `☀ Bom dia ${p.maquina}` : "☀ Bom dia");
+// fechar o dia: roda a tarefa do Bom dia desta máquina e abre a nota quando ela muda (só no computador; o dia de trabalho
+// vai das 4h às 4h, como no bomdia.ps1, então à 1h da manhã o botão ainda está no diário de ontem)
+const TRABALHO = chave(new Date(Date.now() - 4 * 36e5));
+if (MAQUINA && D === TRABALHO) {
+  // o resumo da manhã com IA: abre o Claude com o pedido escrito (nenhum token até o Enter); a conversa escreve na nota do dia
+  const botaoResumo = resumo.createEl("a", { cls: "dia-chip", text: "✨ Resumo", href: "#", attr: { "aria-label": "Abrir o Claude com o pedido do resumo da manhã" } });
+  botaoResumo.onclick = e => {
+    e.preventDefault();
+    window.open("claude://code/new?q=" + encodeURIComponent(`Resumo da manhã de ${D} no ${MAQUINA}: siga a seção "Resumo da manhã" da skill central do kit.`));
+  };
+  const fechar = resumo.createEl("a", { cls: "dia-chip", text: "🌙 Fechar o dia", href: "#" });
+  fechar.onclick = e => {
+    e.preventDefault();
+    const caminho = `${PASTA_DIAS}/${D} ${MAQUINA}.md`;
+    const antes = app.vault.getAbstractFileByPath(caminho)?.stat.mtime ?? 0;
+    require("child_process").execFile("schtasks", ["/Run", "/TN", TAREFA_DIA], err => {
+      if (err) return new Notice("O Bom dia não está agendado nesta máquina: bomdia.ps1 -Agendar, da skill central do kit.");
+      new Notice("Fechando o dia… A fila dos shorts pode levar até um minuto.");
+      let n = 0;
+      const espera = setInterval(() => {
+        const f = app.vault.getAbstractFileByPath(caminho);
+        if (f && f.stat.mtime > antes) { clearInterval(espera); app.workspace.getLeaf("tab").openFile(f); }
+        else if (++n > 240) { clearInterval(espera); new Notice("O fechamento não chegou em 2 minutos: veja a tarefa do Bom dia no Agendador de Tarefas."); }
+      }, 500);
+    });
+  };
+}
 
 // ---- faixa "Hoje": como estou, habitos e agenda
 const faixa = raiz.createDiv({ cls: "dia-faixa" });
@@ -196,7 +246,7 @@ for (const c of esperando) {
   l1.createSpan({ cls: "dia-idade" + (c.parado ? " parado" : ""), text: idade(c) });
   const pend = await pendenteDe(c.link);
   item.createDiv({ cls: "dia-pend", text: pend ? `Pendente: ${pend}` : c.resumo });
-  if (c.conversa) bolha(l1, c.conversa);
+  if (c.conversa && MAQUINA) bolha(l1, c.conversa); // o link da conversa só abre no computador
 }
 if (!esperando.length) caixaE.createDiv({ cls: "dia-vazio", text: "Nada esperando você." });
 
@@ -248,8 +298,9 @@ for (const [k, nome] of dias) {
       const l1 = item.createDiv({ cls: "dia-l1" });
       l1.createSpan({ cls: "dia-proj", text: pr });
       l1.createSpan({ cls: "dia-idade", text: (mm ? `${mm[2]}:${mm[3]}${mm[4].toUpperCase() !== MAQUINA ? " · " + mm[4] : ""}` : "") + (n > 1 ? ` · ${n}×` : "") });
-      // a conversa so abre na maquina que gravou o registro
-      if (p.conversa && String(p.maquina).toUpperCase() === MAQUINA) bolha(l1, `claude://claude.ai/epitaxy/${p.conversa}`);
+      // a conversa so abre na maquina que gravou o registro (e, depois da troca de conta, so a da conta nova)
+      const url = conversaDe(p);
+      if (url) bolha(l1, url);
       const h1 = app.metadataCache.getCache(p.file.path)?.headings?.[0]?.heading;
       if (h1) item.createDiv({ cls: "dia-pend", text: h1 });
     }

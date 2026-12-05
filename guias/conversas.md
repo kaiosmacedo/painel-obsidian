@@ -5,8 +5,17 @@ Só com o kit de trabalho (Central com quadros e registros) e o app Claude no co
 ## Como funciona
 - O app Claude abre uma conversa pelo link `claude://claude.ai/epitaxy/<id>`, em que `<id>` é `local_...`. É o mesmo link que a ferramenta `get_session` devolve no campo `link`.
 - Nas conversas do app, o id está na variável de ambiente `CLAUDE_CODE_HOST_SESSION_ID`.
-- O `registrar.ps1` do kit (desde a 0.5.1) lê essa variável e grava no registro a propriedade `conversa: local_...` e, logo abaixo do título, a linha `- **Conversa:** [abrir no Claude, no MAQUINA](claude://...)`. Fica no alto porque é o que aparece no preview do cartão.
-- O `quadro/view.js` mostra o 💬 no cartão quando o registro tem `conversa` e a `maquina` dele é o computador onde o Obsidian está aberto. A conversa só existe na máquina que gravou o registro; em outra, o link cairia na tela inicial do app.
+- O `registrar.ps1` do kit (desde a 0.5.1) lê essa variável e grava no registro a propriedade `conversa: local_...` e, logo abaixo do título, a linha `- **Conversa:** [abrir no Claude, no MAQUINA](claude://...)`. Fica no alto porque é o que aparece no preview do registro (no quadro Kanban de cada área, que continua com o preview do Obsidian).
+- O `quadro/view.js` mostra o 💬 no cartão pela conversa mais recente entre os registros do projeto, quando a `maquina` desse registro é o computador onde o Obsidian está aberto. A conversa só existe na máquina que gravou o registro; em outra, o link cairia na tela inicial do app.
+- A ficha do cartão (o mouse parado nele) lista as conversas do projeto: a atual, com link, e as anteriores, pelo título do último registro de cada uma, com as datas e a máquina.
+
+## Depois de uma troca de conta do Claude
+A lista de conversas é da conta. Na conta nova, o link de uma conversa antiga cai na tela inicial do app.
+
+- `Central/Painel/conversas.json` (o `CONVERSAS_JSON` do bloco de ajuste) guarda a hora da troca de cada máquina: `{ "NOME-DA-MAQUINA": "2026-12-08 14:30" }`. Ele nasce na troca, não na instalação.
+- O painel esconde o 💬 dos registros daquela máquina gravados antes dessa hora: no cartão, na ficha e no "O que andou" do diário. Na ficha, essas conversas aparecem como "conversa da conta antiga".
+- O cartão volta a ter 💬 no primeiro registro da conversa nova. O registro antigo não muda.
+- Sem o arquivo, ou sem a máquina nele, tudo fica como antes. A máquina que não trocou de conta fica fora do arquivo.
 
 ## Registros antigos desta máquina
 Antes, pergunte: a regra do kit é não editar registro gravado, e isto é uma exceção.

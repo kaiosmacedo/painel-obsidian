@@ -12,7 +12,7 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 ## O que a pessoa ganha
 - **Home:** a data e três botões (diário de hoje, nova nota, buscar); os cartões "Esperando você", "Em andamento" e "A fazer"; a semana de hábitos; o calendário com um ponto colorido por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando num dia, aparece o que houve nele. Embaixo, as notas em andamento e as mexidas por último.
 - **Quadro geral:** as quatro colunas de todos os quadros, com "Feito" só da última semana. A idade de cada cartão fica laranja quando passa de 3 dias sem novidade.
-- **Com o kit de trabalho:** o cartão abre o último registro do projeto, e o 💬 abre a conversa do Claude que fez o trabalho.
+- **Com o kit de trabalho:** o cartão abre o último registro do projeto, e o 💬 abre a conversa do Claude que fez o trabalho. Com o mouse parado no cartão, abre a ficha do projeto, montada de todos os registros dele: o que depende da pessoa, os checkpoints mais recentes (vídeo, PDF, áudio e nota, com o tamanho de cada vídeo e áudio, inclusive os de registros antigos), o que foi feito, onde está cada coisa, o histórico e as conversas.
 
 ## Como falar
 - Português, frases curtas. Muita gente usa o Obsidian sem nunca ter visto código: explique o que cada parte mostra, não como foi feita.
@@ -30,6 +30,8 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 | `guias/conversas.md` | Fase 6: o link da conversa do Claude (só com o kit de trabalho e o app Claude) |
 | `modelos/quadro/`, `modelos/home/` | O código: `view.js` e `view.css` de cada parte |
 | `modelos/notas/` | As notas `Home.md`, `Quadro geral.md` e `Hábitos.md` |
+| `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo e que a ficha acha os checkpoints num cofre de teste (precisa do node) |
+| `teste/obsidian-falso.js` | Roda o `quadro/` fora do Obsidian, só lendo uma pasta: os cartões, os checkpoints e o texto de cada ficha, em JSON. O `testar.ps1` usa; serve também para medir num cofre de verdade |
 
 ## Pastas privadas
 Antes de abrir qualquer nota, pergunte se há pastas que você não deve ler (diário, notas pessoais, trabalho de terceiros). Se houver: não leia, não busque e não abra nada lá dentro, nem para testar. A Home pode mostrar dados dessas pastas para a pessoa. Quem não vê é você: o teste da fase 4 desenha a Home sem lê-las.

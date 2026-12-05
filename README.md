@@ -11,7 +11,7 @@ Ela não é um tema nem um modelo fixo. Ela lê o seu cofre, pergunta o que vale
 - **Calendário:** um ponto por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando no dia, aparece o que houve nele.
 - **Notas:** a pasta em andamento e as notas mexidas por último.
 - **Quadro geral:** as quatro colunas, com o que foi feito na última semana.
-- **Com um diário de trabalho (opcional):** cada cartão abre o registro do trabalho, e o 💬 abre a conversa do Claude que o fez, no app Claude. O formato está em `guias/conversas.md`.
+- **Com um diário de trabalho (opcional):** cada cartão abre o registro do trabalho, e o 💬 abre a conversa do Claude que o fez, no app Claude. Com o mouse parado no cartão, abre a ficha do projeto, montada de todos os registros dele (o que depende de você, os checkpoints com o tamanho de cada vídeo, o que foi feito, onde está, o histórico e as conversas). O formato está em `guias/conversas.md` e `guias/modulos.md`.
 
 ## O que você precisa
 - Obsidian no computador, com o plugin **Dataview** (e "Enable JavaScript queries" ligado).

@@ -12,11 +12,50 @@ As duas notas usam `cssclasses: painel`, que deixa a nota usar a largura da jane
 | Nome | O que é |
 |---|---|
 | `PASTA_QUADROS` | A pasta com um quadro Kanban por área |
+| `PASTA_REGISTROS` | Os registros do kit (`AAAA-MM-DD HHmm MÁQUINA Projeto`): a ficha do cartão e as marcas. Vazio desliga as duas, e o cartão fica como antes |
+| `CONVERSAS_JSON` | A hora da troca de conta do Claude, por máquina: ver `guias/conversas.md`. Sem o arquivo, nada muda |
+| `PASTAS_CHECKPOINTS` | Onde ficam os resumos para decidir e as revisões (`["Central/Checkpoints", "Central/Semanas"]`): a ficha acha ali os checkpoints que os registros citam pelo nome. `[]` desliga essa busca |
 | `CORES` | Uma cor por área: `{ "Nome do arquivo": "#rrggbb" }`. Área sem cor fica cinza |
 | `SECOES` | As colunas, na ordem. `alerta: true` deixa a idade laranja quando parado; `dias: 7` mostra só os da última semana |
 | `DIAS_PARADO` | Depois de quantos dias sem novidade a idade fica laranja |
 
-O cartão `- [ ] **Projeto** · resumo [[registro]]` vira título, resumo e idade. A idade sai da data no nome do registro (`AAAA-MM-DD HHmm ...`). O clique abre o registro. Sem registro, o clique abre o quadro da área.
+O cartão `- [ ] **Projeto** · resumo [[registro]]` vira título, resumo e idade. A idade sai da data no nome do registro (`AAAA-MM-DD HHmm ...`). O clique abre o registro (com Ctrl, numa aba nova). Sem registro, o clique abre o quadro da área.
+
+No rosto do cartão entram duas marcas: 🎬 quando o projeto tem checkpoint e `×N` quando o projeto tem mais de um registro. O 🎬 vem só do que o Obsidian já sabe sem ler arquivo: os `artefatos:` de um registro, um link do registro para um vídeo, um PDF, um áudio ou uma nota de `PASTAS_CHECKPOINTS`, ou uma nota de checkpoint com `projeto:` igual ao do cartão. O checkpoint que só o texto de um registro antigo cita ganha o 🎬 depois que a ficha do cartão abre uma vez.
+
+### A ficha do cartão
+Com o mouse parado no cartão, abre a ficha do projeto no lugar do preview do Obsidian. Ela é montada de todos os registros do projeto, e não só do último:
+
+1. **Cabeçalho:** a área, o projeto, a coluna, a idade e o 💬.
+2. **Depende de você** ("Falta", fora do "Esperando você"): o pendente do último registro, em lista. A tarefa marcada aparece riscada.
+3. **Checkpoints:** os três mais recentes do projeto, cada um com a data, o nome e os botões Vídeo, PDF, Áudio e Nota que existirem. Ao lado de cada vídeo e áudio, o tamanho; no título da parte, o total em vídeo e áudio, para decidir o que apagar. "ver todos" mostra o resto. Veja "De onde vêm os checkpoints" abaixo.
+4. **Feito por último:** os itens do último registro, e o decidido.
+5. **Onde está:** os links, do registro mais recente que diz.
+6. **Histórico:** os cinco registros mais recentes, com a data e o título, cada um abrindo o registro; "ver todos" abre a lista inteira ali mesmo.
+7. **Conversas:** a atual, com link; as anteriores, com o título do último registro de cada uma e, se for o caso, "conversa da conta antiga".
+
+- **O registro antigo**, com cada campo num parágrafo, entra quebrado por frase, e o "Onde está" também no `;`. O arquivo não muda. Um caminho do disco escrito no texto vira link se existir nesta máquina.
+- **Link de arquivo** (`file:///`, `C:\…`) e **de conversa** só abrem na máquina que gravou o registro; nas outras, viram texto. O arquivo e a nota do cofre abrem em qualquer máquina, e o endereço também.
+- **No celular** não há ficha: o toque abre o registro, como antes.
+- A ficha vale na Home e no Quadro geral, que usam o mesmo `quadro/`. O quadro Kanban de cada área continua com o preview do Obsidian.
+- Os campos se leem pelo rótulo (`- **Pendente:**`, `- **Feito:**`…), na linha ou na lista embaixo dele. O `quadro/` devolve o leitor em `input.itens` e o link da conversa em `input.conversaDe`, e o painel do dia usa os dois.
+
+#### De onde vêm os checkpoints
+Um checkpoint é um conjunto: os arquivos de mesmo nome numa pasta (o `.pdf`, o `.m4a`, o `.mp4` e a nota `.md`). A ficha junta, de todos os registros do projeto:
+
+1. **Os artefatos** do registro (`artefatos:`, desde a 0.18.0 do kit), mais o resto do conjunto ao lado, como o vídeo gerado depois.
+2. **O que o texto de um registro antigo cita**, sem mexer nele:
+   - um arquivo ou um nome de conjunto, num caminho do cofre ("Central/Checkpoints/X - resumo para decidir (PDF, áudio, nota)") ou num link `[[…]]`. A nota de checkpoint traz junto o vídeo, o PDF e o áudio que ela cita, mesmo com outro nome;
+   - um caminho do disco, mas só na máquina que gravou o registro e só no computador;
+   - uma pasta citada, do cofre ou do disco. Ali valem os conjuntos com PDF e áudio ou vídeo, até três níveis abaixo. O conjunto achado só pela pasta e mais velho que o primeiro registro do projeto não entra: a pasta pode guardar coisa de outra frente. A raiz do cofre, o `Central`, as pastas do kit e as próprias `PASTAS_CHECKPOINTS` são largas demais e não contam como pasta citada. Dentro dela, as subpastas de cópia antiga (`historico`, `old`, `antigos`, `backup`, `bak`, `lixeira`, `trash`) e as ocultas não entram.
+3. **As notas de `PASTAS_CHECKPOINTS`** cujo nome (com 12 letras ou mais) aparece solto no texto de um registro, ou que têm `projeto:` igual ao do cartão.
+
+- **A data** é a do nome do arquivo, quando ele tem uma. Senão, é a do primeiro registro que cita o conjunto pelo nome (o arquivo copiado ou sincronizado muda de data, o registro não). Para o que só a pasta trouxe, é a data do arquivo.
+- **O mesmo nome em dois lugares** (a saída no disco e a cópia no cofre, com o PDF do mesmo tamanho) aparece uma vez só. Dois decks diferentes com o mesmo nome, como um "resumo" em duas pastas datadas, aparecem os dois. Fica o que o registro traz nos artefatos; depois, o que ele cita pelo nome, o que tem mais arquivos e o do cofre, que abre em qualquer máquina.
+- **O arquivo citado que sumiu** (numa pasta que ainda existe) aparece como "⚠ …: não existe mais". O painel nunca apaga nada.
+- **A busca pesada**, que lê os registros e lista as pastas, roda só quando a ficha abre, com cache de dois minutos por projeto, ou até chegar um registro novo. No `quadro/` não há `await` fora de função (`guias/armadilhas.md`).
+- `input.checkpointsDe(cartão)` devolve a mesma lista que a ficha mostra.
+- **Para medir num cofre**, só lendo: `node teste/obsidian-falso.js "<pasta do cofre>" <MÁQUINA> --indice Central` lista os cartões abertos, com os checkpoints de cada um.
 
 ## Bloco de ajuste do `home/view.js`
 Um texto vazio (`""`) desliga a parte.
@@ -76,7 +115,7 @@ O `dia/` é o começo da nota do diário. O modelo está em `modelos/notas/Diari
   - **Como estou:** a escala de 0 a 10, um clique, com a cor do vermelho ao verde e uma palavra ("Bem", "Meio pra baixo"). Grava em `Feeling` na própria nota; o segundo clique no mesmo número apaga. Substitui a barra do Meta Bind, que o CSS esconde nas notas antigas.
   - **Hábitos:** os do dia, marcados com um clique na mesma nota de hábitos da Home, com quantas vezes na semana.
   - **Agenda e recados:** as reuniões abertas e os recados para esta máquina.
-- **O que espera por você:** cada cartão com o "Pendente" do último registro, que é o que ficou da conversa anterior, e o 💬 da conversa.
+- **O que espera por você:** cada cartão com o "Pendente" do último registro, que é o que ficou da conversa anterior (os itens numa linha, sem as tarefas marcadas), e o 💬 da conversa.
 - **Em andamento.**
 - **O que andou**, em drill-down: hoje e ontem, cada dia dividido por área. A área fechada mostra a contagem e o projeto mais recente; aberta, um item por projeto com a hora, a máquina (se for a outra), quantas vezes andou e o 💬. Hoje abre sozinho; o resto abre com um clique, e o que a pessoa abriu continua aberto quando a nota se redesenha.
 
