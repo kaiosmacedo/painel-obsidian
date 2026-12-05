@@ -30,7 +30,7 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 | `guias/conversas.md` | Fase 6: o link da conversa do Claude (só com o kit de trabalho e o app Claude) |
 | `modelos/quadro/`, `modelos/home/` | O código: `view.js` e `view.css` de cada parte |
 | `modelos/notas/` | As notas `Home.md`, `Quadro geral.md` e `Hábitos.md` |
-| `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo e que a ficha acha os checkpoints num cofre de teste (precisa do node) |
+| `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo e que a ficha acha os checkpoints num cofre de teste (precisa do node). Também falha se a pasta citar o nome da máquina em que roda ou uma palavra da lista de nomes privados de quem mantém a skill |
 | `teste/obsidian-falso.js` | Roda o `quadro/` fora do Obsidian, só lendo uma pasta: os cartões, os checkpoints e o texto de cada ficha, em JSON. O `testar.ps1` usa; serve também para medir num cofre de verdade |
 
 ## Pastas privadas

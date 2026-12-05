@@ -107,4 +107,26 @@ try {
     Exigir ($A.ficha -notmatch 'não abriu' -and $B.ficha -notmatch 'não abriu' -and $C.ficha -notmatch 'não abriu') 'uma ficha nao abriu'
 } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 
-Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha e a ficha acha os checkpoints.'
+# 5. Esta pasta e copiada para um repositorio publico: nada de nome da empresa nem das maquinas do dono, no texto ou no
+#    nome dos arquivos. As palavras vem do nome desta maquina e, dentro do kit, do nomes-privados.txt de uma pasta da raiz
+#    do kit (fora daqui, porque aqui a propria lista vazaria os nomes).
+$palavras = @($env:COMPUTERNAME)
+$kit = Split-Path (Split-Path $PSScriptRoot)
+if (Test-Path (Join-Path $kit '.claude-plugin\plugin.json')) {
+    $listas = @(Get-ChildItem -LiteralPath $kit -Directory | ForEach-Object { Join-Path $_.FullName 'nomes-privados.txt' } | Where-Object { Test-Path -LiteralPath $_ })
+    Exigir ($listas.Count -gt 0) 'dentro do kit, falta o nomes-privados.txt (numa pasta da raiz do kit) com as palavras que nao podem sair aqui'
+    $palavras += $listas | ForEach-Object { Get-Content -LiteralPath $_ -Encoding utf8 } | ForEach-Object { ($_ -replace '#.*$', '').Trim() }
+}
+$palavras = @($palavras | Where-Object { $_ } | Sort-Object -Unique)
+$achou = foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File) {
+    $rel = [IO.Path]::GetRelativePath($PSScriptRoot, $f.FullName)
+    foreach ($p in $palavras) { if ($rel -match [regex]::Escape($p)) { "${rel}: o nome do arquivo cita '$p'" } }
+    $n = 0
+    foreach ($linha in [IO.File]::ReadAllLines($f.FullName)) {
+        $n++
+        foreach ($p in $palavras) { if ($linha -match [regex]::Escape($p)) { "${rel}:${n}: cita '$p'" } }
+    }
+}
+Exigir (-not $achou) "a pasta da skill e publica e cita nome privado:`n$($achou -join "`n")"
+
+Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints e a pasta nao cita nome privado.'
