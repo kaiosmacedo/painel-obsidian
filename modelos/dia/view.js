@@ -5,7 +5,7 @@
 // - Esquerda: o que espera por mim, com o "pendente" do ultimo registro (o que ficou da conversa anterior).
 // - Direita: o que esta em andamento e o que andou ontem e hoje, em drill-down: dia > area > projeto.
 // - No alto, o atalho para o diario pessoal do dia (pasta privada): abre ou cria do modelo, sem ler nada.
-// - Na linha do resumo, os alertas do Bom dia (bomdia.ps1 do kit), o combinado de ontem, o "Resumo" (abre o Claude com o
+// - Na linha do resumo, os alertas do Bom dia (bomdia.ps1 do kit), o combinado de ontem e o da semana, o "Resumo" (abre o Claude com o
 //   pedido do resumo da manhã) e o "Fechar o dia", que roda a tarefa.
 // Le o Central. O dia e o nome da nota (AAAA-MM-DD). Usado pelo modelo do diario (Templates/DailyTemplate.md).
 
@@ -119,6 +119,9 @@ for (const p of bomdia) {
   // o "Para amanhã" de ontem: de manhã, quantos; depois que algo anda, quantos andaram
   const cb = Number(p.combinado_ontem ?? 0), ca = Number(p.combinado_andou ?? 0);
   if (cb) resumo.createSpan({ cls: "dia-chip", text: ca ? `↪ ${ca} de ${cb} combinados andaram` : `↪ ${cb} ${cb === 1 ? "combinado" : "combinados"} ontem` });
+  // o combinado da semana (a revisão de domingo): quantos andaram desde segunda; o chip abre a lista com ✓ na nota do Bom dia
+  const sn = Number(p.combinado_semana ?? 0), sa = Number(p.combinado_semana_andou ?? 0);
+  if (sn) link(resumo, `${p.file.path}#Combinado da semana`, "dia-chip", `🗓 ${sa} de ${sn} do combinado da semana${bomdia.length > 1 ? ` (${p.maquina})` : ""}`);
 }
 if (!resumo.childElementCount) resumo.createSpan({ cls: "dia-chip", text: "Nada esperando você. Bom dia." });
 for (const p of bomdia) link(resumo, p.file.path, "dia-chip", bomdia.length > 1 ? `☀ Bom dia ${p.maquina}` : "☀ Bom dia");
