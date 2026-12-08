@@ -5,13 +5,13 @@ Uma skill para o Claude Code que monta com você um **painel no Obsidian**: a Ho
 Ela não é um tema nem um modelo fixo. Ela lê o seu cofre, pergunta o que vale levar da Home que você já tem, instala a partir de um código testado e confere na tela com você. O código nasceu num cofre real, com sete quadros de área e dois computadores, e foi refeito até o dono dizer "ficou ótimo".
 
 ## O que aparece
-- **Topo:** a data, as reuniões ainda abertas e botões para o diário de hoje, nota nova e busca. Se você quiser, tudo isso por cima de uma imagem sua, como um banner, ou de uma pasta de imagens, uma por dia; a cor de destaque do Obsidian acompanha a imagem.
+- **Topo:** a data, as reuniões ainda abertas e botões para o diário de hoje, nota nova e busca. Se você quiser, tudo isso por cima de uma imagem sua, como um banner, ou de uma pasta de imagens, uma por dia; a cor de destaque do Obsidian acompanha a imagem, e um botão ao lado troca o tema.
 - **Cartões:** "Esperando você", "Em andamento" e "A fazer", juntando todos os quadros, com a cor da área e há quanto tempo cada um está parado. Cartão parado há 3 dias ou mais fica com a idade em laranja. Clicando numa área no alto, só ela aparece (os cartões e o calendário), o que não tem área (hábitos, notas, reuniões e diário) some e as outras etiquetas apagam; outro clique volta a todas.
 - **Semana de hábitos:** poucos hábitos, com meta por semana. Um clique no dia marca, e a barra fica verde ao bater a meta.
 - **Calendário:** um ponto por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando no dia, aparece o que houve nele.
 - **Notas:** a pasta em andamento e as notas mexidas por último.
 - **Quadro geral:** as quatro colunas, com o que foi feito na última semana.
-- **Acabamento:** cartões e caixas com borda fina, brilho no alto e sombra, em qualquer tema. Testado com o tema **Minimal** e o fragmento de CSS `modelos/snippets/painel-platina.css` (preto platinado, que muda de tom com a imagem do dia).
+- **Acabamento:** cartões, caixas e a ficha do cartão com borda fina, brilho no alto e sombra, em qualquer tema. Testado com o tema **Minimal** e o fragmento de CSS `modelos/snippets/painel-platina.css` (preto platinado, que muda de tom com a imagem do dia, e notas comuns mais largas).
 - **Com um diário de trabalho (opcional):** cada cartão abre o registro do trabalho, e o 💬 abre a conversa do Claude que o fez, no app Claude. Com o mouse parado no cartão, abre a ficha do projeto, montada de todos os registros dele (o que depende de você, os checkpoints com o tamanho de cada vídeo, o que foi feito, onde está, o histórico e as conversas). O formato está em `guias/conversas.md` e `guias/modulos.md`.
 
 ## O que você precisa

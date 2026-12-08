@@ -14,13 +14,27 @@
 .home-avisos { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
 .home a.home-aviso { font-size:.8em; padding:1px 10px; border-radius:999px; background:var(--background-modifier-border); color:var(--color-orange); text-decoration:none; }
 .home-acoes { display:flex; gap:6px; }
-/* BANNER: a imagem atras da data e dos botoes, escurecida nas pontas para o texto aparecer em qualquer tema */
+/* BANNER: a imagem atras da data e dos botoes, escurecida nas pontas para o texto aparecer em qualquer tema;
+   embaixo, um brilho na cor de destaque (que, com BANNER_COR, e a da imagem) */
 .home-topo.home-banner { position:relative; min-height:170px; align-items:flex-end; padding:20px 24px; border-radius:14px;
-  background:linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.12) 55%, rgba(0,0,0,.45)), var(--home-banner) var(--home-banner-foco, center) / cover no-repeat; }
+  background:linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.12) 55%, rgba(0,0,0,.45)), var(--home-banner) var(--home-banner-foco, center) / cover no-repeat;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 26px 60px -34px color-mix(in srgb, var(--interactive-accent) 85%, transparent); }
 .home-banner .home-data { font-size:2.1em; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.7); }
 .home-banner .home-acoes button:not(.mod-cta) { background:rgba(0,0,0,.45); color:#fff; box-shadow:none; backdrop-filter:blur(6px); }
-/* o nome da imagem do dia, no canto: o clique passa para a proxima */
-.home .home-banner button.home-banner-nome { position:absolute; top:10px; right:14px; height:auto; padding:2px 10px; border-radius:999px; font-size:.72em;
+/* o botao principal, laminado: degrade da cor de destaque, brilho no alto e um reflexo que passa de tempos em tempos */
+.home .home-banner .home-acoes button.mod-cta { position:relative; overflow:hidden; font-weight:600;
+  color:color-mix(in srgb, var(--interactive-accent) 22%, #000); text-shadow:0 1px 0 rgba(255,255,255,.3);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--interactive-accent) 55%, #fff), var(--interactive-accent) 48%, color-mix(in srgb, var(--interactive-accent) 72%, #000));
+  border:1px solid color-mix(in srgb, var(--interactive-accent) 55%, #fff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 5px rgba(0,0,0,.2), 0 8px 22px -8px color-mix(in srgb, var(--interactive-accent) 85%, transparent); }
+.home .home-banner .home-acoes button.mod-cta::after { content:""; position:absolute; top:-40%; bottom:-40%; left:-70%; width:45%; pointer-events:none;
+  transform:skewX(-20deg); background:linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); animation:home-lamina 7s ease-in-out infinite; }
+.home .home-banner .home-acoes button.mod-cta:hover::after { animation-duration:1.4s; }
+@keyframes home-lamina { 0%, 70% { left:-70%; } 90%, 100% { left:130%; } }
+@media (prefers-reduced-motion: reduce) { .home .home-banner .home-acoes button.mod-cta::after { animation:none; } }
+/* no canto: o tema (com TEMAS) e o nome da imagem do dia; o clique passa para o proximo */
+.home-banner-cantos { position:absolute; top:10px; right:14px; display:flex; gap:6px; }
+.home .home-banner button.home-banner-nome { height:auto; padding:2px 10px; border-radius:999px; font-size:.72em;
   background:rgba(0,0,0,.35); color:rgba(255,255,255,.7); box-shadow:none; backdrop-filter:blur(6px); }
 .home .home-banner button.home-banner-nome:hover:not(:disabled) { background:rgba(0,0,0,.6); color:#fff; }
 .home .home-banner button.home-banner-nome:disabled { cursor:default; }

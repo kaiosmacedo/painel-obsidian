@@ -1,5 +1,5 @@
 /* Dia: o topo da nota do diario. Mesmo visual da Home e do Quadro geral. */
-.diario-painel { --file-line-width: 1200px; }
+.diario-painel { --file-line-width: 1200px; --line-width: 1200px; --max-width: 96%; } /* as duas ultimas: o tema Minimal usa as dele */
 .diario-painel .inline-title { display: none !important; }
 /* a barra antiga do Meta Bind ("Como estou") das notas de antes: o painel ja tem a escala e grava no mesmo campo */
 .diario-painel .block-language-meta-bind,

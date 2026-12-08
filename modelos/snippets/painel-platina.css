@@ -1,10 +1,14 @@
-/* Preto platinado, para o tema Minimal no modo escuro: fundo quase preto com um fio da cor de destaque
-   e texto prateado. Com o BANNER_COR da Home, a cor de destaque sai da imagem do dia, entao o fundo
-   muda junto com o banner. Nos outros temas nao faz nada (sao variaveis do Minimal).
+/* Preto platinado, para o tema Minimal no modo escuro: fundo quase preto tingido pela cor de destaque e texto
+   prateado. Com o BANNER_COR da Home, a cor de destaque sai da imagem do dia, entao o fundo, as bordas e os
+   botoes mudam junto com o banner (imagem quase sem cor: fundo quase neutro). Nos outros temas, esta parte nao
+   faz nada (sao variaveis do Minimal).
    Vai em .obsidian/snippets e se liga em Configuracoes > Aparencia > Fragmentos CSS. */
 body.theme-dark {
   --base-h: var(--accent-h);
-  --base-s: 7%;
-  --bg1: hsl(var(--base-h), var(--base-s), 8.5%);
-  --bg2: hsl(var(--base-h), var(--base-s), 6.5%);
+  --base-s: min(calc(var(--accent-s) * .3), 20%);
+  --bg1: hsl(var(--base-h), var(--base-s), 9%);
+  --bg2: hsl(var(--base-h), var(--base-s), 7%);
 }
+/* As notas comuns usam mais da tela, em qualquer tema: o Obsidian para em 700px e o Minimal em 40rem, no meio.
+   O painel (Home, Quadro geral, diario) tem a largura dele. */
+body { --file-line-width: 1000px; --line-width: 62rem; --max-width: 92%; }

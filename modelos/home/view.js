@@ -19,6 +19,7 @@ const PASTAS_PRIVADAS = ["Diário"];                   // o teste sem o pessoal 
 const BANNER = "";                                    // uma imagem do cofre, ou uma pasta de imagens (uma por dia), atras da data e dos botoes; "" desliga
 const BANNER_FOCO = "center";                         // a parte da imagem que aparece na faixa, como no CSS: "60% 50%", "top", "right"
 const BANNER_COR = true;                              // a cor de destaque do Obsidian inteiro sai da imagem do dia
+const TEMAS = [];                                     // temas instalados para trocar no botao ao lado do nome da imagem, como ["Minimal", "Vanilla AMOLED"]; [] esconde o botao
 const ACOES = [["Diário de hoje", CMD_DIARIO_HOJE], ["Nova nota", "file-explorer:new-file"], ["Buscar", "switcher:open"]]; // [texto, comando ou link obsidian://]
 // ---- fim do ajuste
 
@@ -78,7 +79,18 @@ const corDe = async arq => {
     : { h: Math.round(h), s: Math.round(Math.min(78, Math.max(22, soma(sat, viz(topo3)) / total * 130))), l: escuro ? 66 : 42 };
 };
 const topo = raiz.createDiv({ cls: "home-topo" + (imagens.length ? " home-banner" : "") });
-const nomeBanner = imagens.length ? topo.createEl("button", { cls: "home-banner-nome" }) : null;
+const cantos = imagens.length ? topo.createDiv({ cls: "home-banner-cantos" }) : null;
+// o tema: o botao do canto passa para o proximo de TEMAS que esta instalado; vale para o Obsidian todo, como em
+// Configuracoes > Aparencia (app.customCss e do Obsidian, sem documentacao publica: sem ele, o botao nao aparece)
+const css = app.customCss, instalados = Object.keys(css?.themes ?? {});
+const temas = TEMAS.filter(t => !t || !instalados.length || instalados.includes(t));
+if (cantos && temas.length && css?.setTheme) {
+  const bt = cantos.createEl("button", { cls: "home-banner-nome", attr: { "aria-label": "Próximo tema" } });
+  const rotular = nome => bt.setText(`◐ ${nome || "Padrão"}  ↻`);
+  bt.onclick = () => { const prox = temas[(temas.indexOf(css.theme ?? "") + 1) % temas.length]; css.setTheme(prox); rotular(prox); };
+  rotular(css.theme);
+}
+const nomeBanner = cantos ? cantos.createEl("button", { cls: "home-banner-nome" }) : null;
 const pintarBanner = () => {
   const arq = imagens[(Math.floor(hoje.getTime() / 864e5) + (est.banner ?? 0)) % imagens.length];
   topo.style.setProperty("--home-banner", `url("${app.vault.getResourcePath(arq)}")`);

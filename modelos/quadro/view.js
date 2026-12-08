@@ -525,7 +525,7 @@ const montar = async (c, caixa) => {
 ficha.abrir = async (c, cartao) => {
   ficha.dono = cartao;
   const caixa = doc.createElement("div"); caixa.className = "qg-f-caixa";
-  caixa.style.setProperty("--qg-cor", cor(c.area));
+  caixa.style.setProperty("--qg-cor", cor(c.area)); ficha.el.style.setProperty("--qg-cor", cor(c.area));
   try { await montar(c, caixa); } catch (e) { caixa.replaceChildren(); caixa.createDiv({ cls: "qg-f-vazio", text: `A ficha não abriu: ${e.message}` }); }
   if (ficha.dono !== cartao || !cartao.isConnected) return; // o mouse saiu, ou o painel se redesenhou
   ficha.el.replaceChildren(caixa);

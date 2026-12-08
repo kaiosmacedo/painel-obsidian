@@ -2,7 +2,7 @@
 .painel { --file-line-width: 1500px; --line-width: 1500px; --max-width: 96%; } /* as duas ultimas: o tema Minimal usa as dele */
 /* acabamento das caixas e dos cartoes (Home, Quadro geral): um degrau acima da pagina em qualquer tema,
    borda fina, um brilho no alto (como metal escovado) e sombra */
-.qg, .home { --pn-borda: color-mix(in srgb, var(--text-normal) 9%, transparent);
+.qg, .home, .qg-ficha { --pn-borda: color-mix(in srgb, var(--text-normal) 9%, transparent);
   --pn-fundo: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
   --pn-reflexo: linear-gradient(180deg, rgba(255,255,255,.045), transparent 42%);
   --pn-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 24px -16px rgba(0,0,0,.75); }
@@ -42,23 +42,28 @@
 .qg a.qg-abrir { margin-left:auto; font-size:.8em; font-weight:normal; color:var(--text-muted); text-decoration:none; }
 .qg a.qg-abrir:hover { color:var(--text-accent); }
 
-/* A ficha do cartão: um popover só, preso ao body (fica fora da nota) */
-.qg-ficha { display:none; position:fixed; z-index:var(--layer-popover, 30); max-height:min(80vh, 640px); overflow:auto; padding:12px 14px;
-  background:var(--background-primary); border:1px solid var(--background-modifier-border); border-radius:10px; box-shadow:var(--shadow-l, 0 8px 24px rgba(0,0,0,.35));
+/* A ficha do cartão: um popover só, preso ao body (fica fora da nota), com o acabamento dos cartões: a cor da area
+   no canto de cima, brilho, borda fina e uma sombra funda com um toque da cor */
+.qg-ficha { display:none; position:fixed; z-index:var(--layer-popover, 30); max-height:min(80vh, 640px); overflow:auto; padding:14px 16px 12px;
+  background:var(--pn-reflexo), linear-gradient(165deg, color-mix(in srgb, var(--qg-cor, var(--interactive-accent)) 13%, var(--pn-fundo)), var(--pn-fundo) 50%);
+  border:1px solid color-mix(in srgb, var(--qg-cor, var(--interactive-accent)) 30%, var(--pn-borda)); border-radius:14px; scrollbar-width:thin;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 26px 50px -22px rgba(0,0,0,.85), 0 18px 44px -30px color-mix(in srgb, var(--qg-cor, var(--interactive-accent)) 75%, transparent);
   font-size:var(--font-ui-small, 13px); line-height:1.4; color:var(--text-normal); overflow-x:hidden; overflow-wrap:anywhere; }
 .qg-ficha.qg-ficha-aberta { display:block; }
-.qg-f-caixa { border-left:3px solid var(--qg-cor); padding-left:10px; }
+.qg-f-caixa { border-left:3px solid var(--qg-cor); padding-left:12px; }
 .qg-f-cab { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.85em; }
-.qg-f-estado { padding:0 8px; border-radius:999px; background:var(--background-modifier-border); color:var(--text-muted); }
+.qg-f-estado { padding:0 9px; border-radius:999px; background:color-mix(in srgb, var(--qg-cor) 16%, transparent); color:color-mix(in srgb, var(--qg-cor) 65%, var(--text-normal)); }
 .qg-f-cab .qg-f-conversa { margin-left:auto; }
-.qg-f-proj { font-weight:600; font-size:1.1em; margin-top:4px; }
+.qg-f-proj { font-weight:700; font-size:1.2em; line-height:1.25; margin-top:6px; }
 .qg-f-titulo { color:var(--text-muted); margin-top:2px; }
-.qg-f-sec { margin-top:10px; }
-.qg-f-h { display:flex; align-items:baseline; gap:8px; font-size:.75em; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint); margin-bottom:3px; }
+.qg-f-sec { margin-top:12px; }
+.qg-f-h { display:flex; align-items:baseline; gap:8px; font-size:.75em; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:color-mix(in srgb, var(--qg-cor) 50%, var(--text-muted)); margin-bottom:4px; }
+.qg-f-h::after { content:""; flex:1; height:1px; align-self:center; background:linear-gradient(90deg, color-mix(in srgb, var(--qg-cor) 35%, transparent), transparent); }
 .qg-f-extra { font-weight:normal; text-transform:none; letter-spacing:0; color:var(--text-faint); font-size:.95em; }
 .qg-f-sub { font-size:.8em; color:var(--text-faint); margin-top:4px; }
 .qg-f-lista, .qg-f-hist { margin:0; padding-left:18px; }
 .qg-f-lista li, .qg-f-hist li { margin:1px 0; }
+.qg-f-lista li::marker { color:var(--qg-cor); }
 .qg-f-lista li.qg-f-n1 { margin-left:16px; list-style-type:circle; }
 .qg-f-lista li.qg-f-ok { text-decoration:line-through; color:var(--text-faint); }
 .qg-f-convs .qg-f-extra { margin-left:6px; }
@@ -68,12 +73,14 @@
 .qg-f-botoes { display:flex; flex-wrap:wrap; gap:6px; }
 .qg-ficha a.qg-f-link { color:var(--text-accent); text-decoration:none; cursor:pointer; }
 .qg-ficha a.qg-f-link:hover { text-decoration:underline; }
-.qg-ficha a.qg-f-botao, .qg-ficha span.qg-f-fora.qg-f-botao { display:inline-block; padding:2px 10px; border-radius:6px; border:1px solid var(--background-modifier-border); background:var(--background-secondary); color:var(--text-normal); text-decoration:none; cursor:pointer; }
-.qg-ficha a.qg-f-botao:hover { border-color:var(--qg-cor); }
+.qg-ficha a.qg-f-botao, .qg-ficha span.qg-f-fora.qg-f-botao { display:inline-block; padding:3px 11px; border-radius:8px; border:1px solid var(--pn-borda); color:var(--text-normal); text-decoration:none; cursor:pointer;
+  background:var(--pn-reflexo), color-mix(in srgb, var(--text-normal) 7%, var(--background-primary)); box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.qg-ficha a.qg-f-botao:hover { border-color:var(--qg-cor); transform:translateY(-1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 6px 14px -8px color-mix(in srgb, var(--qg-cor) 85%, transparent); }
 .qg-f-fora { color:var(--text-muted); cursor:default; }
 .qg-ficha a.qg-f-mais { display:inline-block; margin-top:3px; font-size:.85em; color:var(--text-muted); cursor:pointer; }
 .qg-ficha code { font-size:.9em; }
-.qg-f-cp { margin:4px 0 8px; }
+.qg-f-cp { margin:4px 0 8px; padding:6px 8px 8px; border-radius:10px; background:color-mix(in srgb, var(--text-normal) 3%, transparent); }
 .qg-f-cp-cab { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; margin-bottom:3px; }
 .qg-f-cp-cab .qg-f-data { margin-right:0; }
 .qg-f-cp-titulo { color:var(--text-normal); }
