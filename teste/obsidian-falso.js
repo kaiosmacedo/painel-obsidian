@@ -141,6 +141,9 @@ const exigir = m => {
 (async () => {
   const input = {};
   new Function("dv", "input", "app", "require", "window", "document", fs.readFileSync(VIEW, "utf8"))(dv, input, app, exigir, janela, doc);
+  // --clicar <area> (pode repetir): o clique na etiqueta da area, que filtra os cartoes; o segundo clique desfaz
+  for (let i = args.indexOf("--clicar"); i >= 0; i = args.indexOf("--clicar", i + 1))
+    container.todos(e => e.cls.split(" ").includes("qg-area-link") && e.txt === args[i + 1])[0]?.onclick?.({ preventDefault() { }, stopPropagation() { } });
   const cards = container.todos(e => e.cls.split(" ").includes("qg-card"));
   const saida = [];
   for (const c of input.cartoes) {
@@ -149,7 +152,8 @@ const exigir = m => {
     // a ficha de verdade: o mouse para no cartao, e ela abre 350 ms depois
     // ficha: como abre; fichaToda: depois de clicar em cada "ver todos"
     let ficha = "", fichaToda = "", fichaHtml = "";
-    const el = cards.find(e => e.attrs["aria-label"] === `${c.projeto}: abrir o último registro`);
+    // o mesmo projeto pode ter cartao em dois quadros: o cartao certo e o da area
+    const el = cards.find(e => e.attrs["aria-label"] === `${c.projeto}: abrir o último registro` && e.todos(x => x.cls.split(" ").includes("qg-area"))[0]?.texto === c.area);
     if (el && c.registros.length) {
       el.disparar("pointerenter", { pointerType: "mouse" });
       await new Promise(r => setTimeout(r, 400));
@@ -161,7 +165,7 @@ const exigir = m => {
       fichaToda = f?.texto ?? "";
       janela.qgFicha?.fechar();
     }
-    saida.push({ area: c.area, coluna: c.coluna, projeto: c.projeto, marca: c.checkpoint, registros: c.registros.length, ms, fichaHtml,
+    saida.push({ area: c.area, coluna: c.coluna, projeto: c.projeto, visivel: !!el, marca: c.checkpoint, registros: c.registros.length, ms, fichaHtml,
       checkpoints: cps.map(cp => ({ titulo: cp.titulo, quando: cp.quando, maquina: cp.maquina ?? "", porNome: cp.porNome,
         arquivos: cp.arquivos.map(a => ({ nome: a.nome, onde: a.onde, alvo: a.alvo, tamanho: a.tamanho ?? null, falta: !!a.falta, rotulo: a.rotulo ?? "" })) })),
       ficha, fichaToda });

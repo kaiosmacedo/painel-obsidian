@@ -3,7 +3,8 @@
 // Depois de rodar, input.cartoes tem os cartoes lidos, input.cor(area) a cor de cada area, input.itens(texto, rotulo)
 // le um campo de um registro e input.conversaDe(registro) da o link da conversa, ou null (o painel do dia usa os quatro).
 // input.checkpointsDe(cartao) devolve (promessa) os checkpoints do projeto, do mais novo ao mais velho, como a ficha mostra.
-// Clique no cartao: abre o ultimo registro do projeto. Clique numa area: abre o quadro dela.
+// Clique no cartao: abre o ultimo registro do projeto. Clique numa area: so os cartoes dela (outro clique volta a todas;
+// com Ctrl ou o botao do meio, abre o quadro dela). input.aoFiltrar(area ou null) avisa a Home, que filtra o calendario.
 // Mouse parado no cartao: a ficha do projeto, montada de todos os registros dele (no lugar do preview do Obsidian).
 // No celular nao ha ficha: o toque abre o registro.
 // Modelo da skill painel-obsidian. Guias: guias/modulos.md e guias/conversas.md.
@@ -411,7 +412,10 @@ const checkpointsDe = opcoes.checkpointsDe = async c => {
   return lista;
 };
 const montar = async (c, caixa) => {
-  const regs = c.registros, ult = regs[0];
+  // quem fala pela frente e o registro mais novo de um quadro que nao a fechou: o cartao no "Feito" de onde ela saiu
+  // (o "passou para o outro quadro", gravado depois do primeiro registro de la) nao cobre o que o outro quadro diz
+  const fechadas = new Set(cartoes.filter(x => x.projeto === c.projeto && x.coluna === "Feito").map(x => x.area));
+  const regs = c.registros, ult = regs.find(r => !fechadas.has(r.area || c.area)) ?? regs[0];
   await Promise.all(regs.map(ler));
   const sec = (titulo, extra) => {
     const s = caixa.createDiv({ cls: "qg-f-sec" }), h = s.createDiv({ cls: "qg-f-h", text: titulo });
@@ -505,7 +509,7 @@ const montar = async (c, caixa) => {
   }
   if (convs.size) {
     const s7 = sec("Conversas");
-    const todas = [...convs.values()];
+    const todas = [...convs.values()].sort((a, b) => (b.id === ult.conversa) - (a.id === ult.conversa)); // a "Atual" e a do registro que fala pela frente
     if (contaAntiga(todas[0].maquina, todas[0].ultimo.quando)) vazio(s7, "Ainda sem conversa na conta nova: o cartão ganha o 💬 no primeiro registro dela.");
     const ul7 = s7.createEl("ul", { cls: "qg-f-lista qg-f-convs" });
     todas.forEach((v, n) => {
@@ -539,50 +543,70 @@ ficha.abrir = async (c, cartao) => {
 const agendar = (c, cartao) => { clearTimeout(ficha.timer); ficha.dono = cartao; ficha.timer = setTimeout(() => ficha.abrir(c, cartao), 350); };
 
 // ---- desenho
+// O filtro da area fica em window.painelArea: vale na Home e no Quadro geral e sobrevive ao redesenho, ate fechar o Obsidian.
 const raiz = (opcoes.alvo ?? dv.container).createDiv({ cls: "qg" });
-const areas = raiz.createDiv({ cls: "qg-areas" });
-for (const p of quadros) {
-  const a = areas.createEl("a", { cls: "internal-link qg-area-link", text: p.file.name, href: p.file.path, attr: { "data-href": p.file.path } });
-  a.style.setProperty("--qg-cor", cor(p.file.name));
-}
-
-for (const [i, s] of SECOES.filter(s => !opcoes.estados || opcoes.estados.includes(s.nome)).entries()) {
-  const todos = cartoes.filter(c => c.coluna === s.nome);
-  const itensSec = s.dias ? todos.filter(c => c.dias !== null && c.dias < s.dias) : todos;
-  const sec = raiz.createDiv({ cls: (itensSec.length ? "" : "qg-vazia ") + (s.dias ? "qg-feito" : "") });
-  const titulo = sec.createDiv({ cls: "qg-titulo", text: s.dias ? `${s.nome} nos últimos ${s.dias} dias` : s.nome });
-  titulo.createSpan({ cls: "qg-conta", text: String(itensSec.length) });
-  // input.link (a Home passa a nota do Quadro geral): atalho na ponta da primeira faixa
-  if (i === 0 && opcoes.link) titulo.createEl("a", { cls: "internal-link qg-abrir", text: "Abrir o Quadro geral ↗", href: opcoes.link, attr: { "data-href": opcoes.link } });
-  if (itensSec.length) {
-    const grade = sec.createDiv({ cls: "qg-grade" });
-    for (const c of itensSec) {
-      // sem a classe internal-link: o preview do Obsidian nao abre, e quem abre o registro e o clique daqui
-      const a = grade.createEl("a", { cls: "qg-card", href: "#", attr: { "aria-label": `${c.projeto}: abrir o último registro` } });
-      a.style.setProperty("--qg-cor", cor(c.area));
-      a.onclick = e => abrir(c.link, e);
-      a.addEventListener("auxclick", e => { if (e.button === 1) abrir(c.link, e); });
-      if (c.registros.length && !app.isMobile) {
-        a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") agendar(c, a); });
-        a.addEventListener("pointerleave", () => ficha.sair());
-        a.addEventListener("focus", () => { if (a.matches(":focus-visible")) agendar(c, a); });
-        a.addEventListener("blur", () => ficha.sair());
-      }
-      const topo = a.createSpan({ cls: "qg-topo" });
-      topo.createSpan({ cls: "qg-area", text: c.area });
-      const lado = topo.createSpan({ cls: "qg-topo-lado" });
-      if (c.checkpoint || cacheCps.get(`${c.area}|${c.projeto}`)?.lista.length) lado.createSpan({ cls: "qg-marca", text: "🎬", attr: { "aria-label": "Tem checkpoint" } });
-      if (c.registros.length > 1) lado.createSpan({ cls: "qg-marca qg-vezes", text: `×${c.registros.length}`, attr: { "aria-label": `${c.registros.length} registros` } });
-      if (c.conversa) {
-        const abrirConversa = e => { e.preventDefault(); e.stopPropagation(); window.open(c.conversa); };
-        const b = lado.createSpan({ cls: "qg-conversa", text: "💬", attr: { role: "link", tabindex: "0", "aria-label": "Abrir a conversa no Claude" } });
-        b.onclick = abrirConversa;
-        b.onkeydown = e => { if (e.key === "Enter") abrirConversa(e); };
-      }
-      lado.createSpan({ cls: "qg-idade" + (c.parado ? " qg-parado" : ""), text: idade(c) });
-      a.createSpan({ cls: "qg-projeto", text: c.projeto });
-      if (c.resumo) a.createSpan({ cls: "qg-resumo", text: c.resumo });
-    }
+const desenharQuadro = () => {
+  raiz.replaceChildren();
+  const quadroDe = nome => quadros.find(p => p.file.name === nome);
+  if (!quadroDe(window.painelArea)) window.painelArea = null; // a area sumiu: volta a todas
+  const filtro = window.painelArea;
+  const areas = raiz.createDiv({ cls: "qg-areas" + (filtro ? " qg-filtrando" : "") });
+  for (const p of quadros) {
+    const nome = p.file.name, sel = nome === filtro;
+    const a = areas.createEl("a", { cls: "qg-area-link" + (sel ? " qg-area-sel" : ""), text: nome, href: "#",
+      attr: { role: "button", "aria-pressed": String(sel), "aria-label": sel ? "Mostrar todas as áreas" : `Mostrar só ${nome} (Ctrl: abrir o quadro)` } });
+    a.style.setProperty("--qg-cor", cor(nome));
+    a.onclick = e => {
+      if (e.ctrlKey || e.metaKey) return abrir(p.file.path, e);
+      e.preventDefault(); ficha.fechar();
+      window.painelArea = sel ? null : nome;
+      desenharQuadro();
+      opcoes.aoFiltrar?.(window.painelArea);
+    };
+    a.addEventListener("auxclick", e => { if (e.button === 1) abrir(p.file.path, e); });
   }
-  if (itensSec.length < todos.length) sec.createDiv({ cls: "qg-mais", text: `+ ${todos.length - itensSec.length} mais antigos nos quadros das áreas` });
-}
+
+  for (const [i, s] of SECOES.filter(s => !opcoes.estados || opcoes.estados.includes(s.nome)).entries()) {
+    const todos = cartoes.filter(c => c.coluna === s.nome && (!filtro || c.area === filtro));
+    const itensSec = s.dias ? todos.filter(c => c.dias !== null && c.dias < s.dias) : todos;
+    const sec = raiz.createDiv({ cls: (itensSec.length ? "" : "qg-vazia ") + (s.dias ? "qg-feito" : "") });
+    const titulo = sec.createDiv({ cls: "qg-titulo", text: s.dias ? `${s.nome} nos últimos ${s.dias} dias` : s.nome });
+    titulo.createSpan({ cls: "qg-conta", text: String(itensSec.length) });
+    // input.link (a Home passa a nota do Quadro geral): atalho na ponta da primeira faixa
+    // com uma area filtrada, o atalho abre o quadro dela (no Quadro geral tambem)
+    const atalho = filtro ? quadroDe(filtro).file.path : opcoes.link;
+    if (i === 0 && atalho) titulo.createEl("a", { cls: "internal-link qg-abrir", text: filtro ? `Abrir o quadro ${filtro} ↗` : "Abrir o Quadro geral ↗", href: atalho, attr: { "data-href": atalho } });
+    if (itensSec.length) {
+      const grade = sec.createDiv({ cls: "qg-grade" });
+      for (const c of itensSec) {
+        // sem a classe internal-link: o preview do Obsidian nao abre, e quem abre o registro e o clique daqui
+        const a = grade.createEl("a", { cls: "qg-card", href: "#", attr: { "aria-label": `${c.projeto}: abrir o último registro` } });
+        a.style.setProperty("--qg-cor", cor(c.area));
+        a.onclick = e => abrir(c.link, e);
+        a.addEventListener("auxclick", e => { if (e.button === 1) abrir(c.link, e); });
+        if (c.registros.length && !app.isMobile) {
+          a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") agendar(c, a); });
+          a.addEventListener("pointerleave", () => ficha.sair());
+          a.addEventListener("focus", () => { if (a.matches(":focus-visible")) agendar(c, a); });
+          a.addEventListener("blur", () => ficha.sair());
+        }
+        const topo = a.createSpan({ cls: "qg-topo" });
+        topo.createSpan({ cls: "qg-area", text: c.area });
+        const lado = topo.createSpan({ cls: "qg-topo-lado" });
+        if (c.checkpoint || cacheCps.get(`${c.area}|${c.projeto}`)?.lista.length) lado.createSpan({ cls: "qg-marca", text: "🎬", attr: { "aria-label": "Tem checkpoint" } });
+        if (c.registros.length > 1) lado.createSpan({ cls: "qg-marca qg-vezes", text: `×${c.registros.length}`, attr: { "aria-label": `${c.registros.length} registros` } });
+        if (c.conversa) {
+          const abrirConversa = e => { e.preventDefault(); e.stopPropagation(); window.open(c.conversa); };
+          const b = lado.createSpan({ cls: "qg-conversa", text: "💬", attr: { role: "link", tabindex: "0", "aria-label": "Abrir a conversa no Claude" } });
+          b.onclick = abrirConversa;
+          b.onkeydown = e => { if (e.key === "Enter") abrirConversa(e); };
+        }
+        lado.createSpan({ cls: "qg-idade" + (c.parado ? " qg-parado" : ""), text: idade(c) });
+        a.createSpan({ cls: "qg-projeto", text: c.projeto });
+        if (c.resumo) a.createSpan({ cls: "qg-resumo", text: c.resumo });
+      }
+    }
+    if (itensSec.length < todos.length) sec.createDiv({ cls: "qg-mais", text: `+ ${todos.length - itensSec.length} mais antigos nos quadros das áreas` });
+  }
+};
+desenharQuadro();

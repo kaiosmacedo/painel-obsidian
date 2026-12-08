@@ -108,6 +108,21 @@ try {
     Exigir ($B.registros -eq 2 -and $B.ficha -match 'segue no quadro Outra' -and $B.ficha -match "Primeiro item feito\nSegundo item feito, com vírgula comum\n") "B: o registro do mesmo projeto em outro quadro entra na ficha, com a lista grudada separada: $($B.ficha)"
     Exigir ((@($C.checkpoints.titulo) -join '|') -eq 'Ficha C' -and $C.marca) "C: so a nota com projeto: (o disco de outra maquina nao se le); veio: $(@($C.checkpoints.titulo) -join ' | ')"
     Exigir ($A.ficha -notmatch 'não abriu' -and $B.ficha -notmatch 'não abriu' -and $C.ficha -notmatch 'não abriu') 'uma ficha nao abriu'
+
+    # a origem fecha o cartao depois do primeiro registro do destino: os dois cartoes seguem com o registro do destino
+    $hoje = Get-Date -Format 'yyyy-MM-dd'   # o "Feito" so mostra o cartao dos ultimos dias
+    Gravar 'cofre\Central\Quadros\Area.md' "---`nkanban-plugin: board`n---`n`n## Feito`n`n- [x] **Projeto B** · passou [[$hoje 1000 TESTE Projeto B]]`n" | Out-Null
+    Gravar 'cofre\Central\Quadros\Outra.md' "---`nkanban-plugin: board`n---`n`n## Em andamento`n`n- [ ] **Projeto B** · seguiu [[2026-11-29 1000 OUTRA Projeto B]]`n" | Out-Null
+    & $reg "$hoje 1000 TESTE Projeto B" TESTE 'Projeto B' '' '- **Feito:** Passou para o quadro Outra'
+    $dois = @(node (Join-Path $PSScriptRoot 'teste\obsidian-falso.js') (Join-Path $t 'cofre') TESTE --todos | Out-String | ConvertFrom-Json | Where-Object projeto -EQ 'Projeto B')
+    $orig = $dois | Where-Object area -EQ 'Area'; $dest = $dois | Where-Object area -EQ 'Outra'
+    Exigir ($orig.ficha -match "segue no quadro Outra, no OUTRA\nProjeto B\nSeguiu no outro quadro\n" -and $dest.ficha -match "Projeto B\nSeguiu no outro quadro\n" -and $dest.ficha -notmatch 'segue no quadro') "B: a origem fechou depois, e os dois cartoes seguem com o registro do destino. Origem: $($orig.ficha) Destino: $($dest.ficha)"
+
+    # o clique na etiqueta da area: so os cartoes dela; o segundo clique volta a todas
+    $filtro = { param([string[]] $cliques) node (Join-Path $PSScriptRoot 'teste\obsidian-falso.js') (Join-Path $t 'cofre') TESTE --todos @($cliques | ForEach-Object { '--clicar', $_ }) | Out-String | ConvertFrom-Json | Where-Object visivel | ForEach-Object area | Sort-Object -Unique }
+    Exigir ((@(& $filtro 'Outra') -join ',') -eq 'Outra') 'o clique na etiqueta Outra deveria deixar so os cartoes dela'
+    Exigir ((@(& $filtro 'Outra', 'Outra') -join ',') -eq 'Area,Outra') 'o segundo clique na mesma etiqueta deveria voltar a todas as areas'
+    Exigir ((@(& $filtro 'Outra', 'Area') -join ',') -eq 'Area') 'o clique em outra etiqueta deveria trocar o filtro'
 } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 
 # 5. Esta pasta e copiada para um repositorio publico: nada de nome da empresa nem das maquinas do dono, no texto ou no
@@ -132,4 +147,4 @@ $achou = foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File)
 }
 Exigir (-not $achou) "a pasta da skill e publica e cita nome privado:`n$($achou -join "`n")"
 
-Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints e a pasta nao cita nome privado.'
+Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints, a etiqueta da area filtra e a pasta nao cita nome privado.'

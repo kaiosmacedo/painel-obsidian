@@ -2,7 +2,11 @@
 .painel { --file-line-width: 1500px; }
 
 .qg-areas { display:flex; flex-wrap:wrap; gap:6px; }
-.qg a.qg-area-link { font-size:.78em; padding:1px 10px; border-radius:999px; border:1px solid var(--qg-cor); color:var(--qg-cor); text-decoration:none; }
+.qg a.qg-area-link { font-size:.78em; padding:1px 10px; border-radius:999px; border:1px solid var(--qg-cor); color:var(--qg-cor); text-decoration:none; cursor:pointer; transition:opacity .15s; }
+/* Uma area filtrada: a etiqueta dela acesa, as outras apagadas (o clique nelas troca o filtro) */
+.qg-filtrando a.qg-area-link { opacity:.35; }
+.qg-filtrando a.qg-area-link:hover, .qg-filtrando a.qg-area-link:focus-visible { opacity:.75; }
+.qg a.qg-area-link.qg-area-sel { opacity:1; background:var(--qg-cor); color:var(--text-on-accent, #fff); font-weight:600; }
 .qg-titulo { display:flex; align-items:center; gap:8px; font-weight:600; margin:20px 0 8px; }
 .qg-conta { font-size:.75em; padding:0 8px; border-radius:999px; background:var(--background-modifier-border); color:var(--text-muted); }
 .qg-vazia .qg-titulo { font-weight:normal; color:var(--text-faint); margin:14px 0 0; }
