@@ -51,7 +51,7 @@ const topo = raiz.createDiv({ cls: "home-topo" });
 const hojeEl = topo.createDiv();
 hojeEl.createDiv({ cls: "home-data", text: data(hoje, { weekday: "long", day: "numeric", month: "long" }) });
 const abertas = Object.values(dias).flatMap(d => d.reunioes).filter(r => r.aberta);
-if (abertas.length) { const sub = hojeEl.createDiv({ cls: "home-avisos" }); for (const r of abertas) link(sub, r.caminho, "home-aviso", `Reunião aberta: ${r.titulo}`); }
+if (abertas.length) { const sub = hojeEl.createDiv({ cls: "home-avisos home-pessoal" }); for (const r of abertas) link(sub, r.caminho, "home-aviso", `Reunião aberta: ${r.titulo}`); }
 const acoes = topo.createDiv({ cls: "home-acoes" });
 ACOES.forEach(([texto, cmd], i) => {
   acoes.createEl("button", { text: texto, cls: i ? "" : "mod-cta" }).onclick = () => cmd.includes("://") ? window.open(cmd) : app.commands.executeCommandById(cmd);
@@ -71,7 +71,7 @@ const arqHabitos = NOTA_HABITOS ? app.vault.getAbstractFileByPath(NOTA_HABITOS) 
 const habitos = ((arqHabitos && app.metadataCache.getFileCache(arqHabitos)?.frontmatter?.habitos) ?? [])
   .map(h => ({ nome: h.nome, icone: h.icone ?? "", meta: Number(h.meta) || 1, dias: new Set((h.dias ?? []).map(dataDe)) }));
 est.semana ??= 0;
-const hab = NOTA_HABITOS ? esq.createDiv({ cls: "home-caixa hab" }) : null;
+const hab = NOTA_HABITOS ? esq.createDiv({ cls: "home-caixa hab home-pessoal" }) : null;
 const marcar = async (h, k) => {
   const feito = !h.dias.has(k);
   feito ? h.dias.add(k) : h.dias.delete(k);
@@ -127,7 +127,8 @@ desenharSemana();
 est.mes ??= new Date(hoje.getFullYear(), hoje.getMonth(), 1);
 est.sel ??= HOJE;
 const cal = dir.createDiv({ cls: "cal" });
-const daArea = r => !window.painelArea || String(r.area) === window.painelArea; // a area filtrada nas etiquetas do quadro
+// com uma area filtrada nas etiquetas do quadro, o dia so tem os registros dela: sem reuniao nem diario
+const infoDe = k => { const i = dias[k]; return i && window.painelArea ? { registros: i.registros.filter(r => String(r.area) === window.painelArea), reunioes: [], diario: null } : i; };
 const desenhar = () => {
   cal.empty();
   const cab = cal.createDiv({ cls: "cal-cab" });
@@ -142,33 +143,33 @@ const desenhar = () => {
   const ano = est.mes.getFullYear(), mes = est.mes.getMonth(), recuo = est.mes.getDay();
   const semanas = Math.ceil((recuo + new Date(ano, mes + 1, 0).getDate()) / 7);
   for (let i = 0; i < semanas * 7; i++) {
-    const d = new Date(ano, mes, 1 - recuo + i), k = chave(d), info = dias[k], regs = (info?.registros ?? []).filter(daArea);
-    const partes = [regs.length && `${regs.length} registros`, info?.reunioes.length && `${info.reunioes.length} reunião`, info?.diario && "diário"].filter(Boolean);
+    const d = new Date(ano, mes, 1 - recuo + i), k = chave(d), info = infoDe(k);
+    const partes = [info?.registros.length && `${info.registros.length} registros`, info?.reunioes.length && `${info.reunioes.length} reunião`, info?.diario && "diário"].filter(Boolean);
     const cel = grade.createEl("button", {
       cls: ["cal-dia", d.getMonth() !== mes && "fora", k === HOJE && "hoje", k === est.sel && "sel", info?.diario && "diario"].filter(Boolean).join(" "),
       attr: { "aria-label": data(d, { day: "numeric", month: "long" }) + (partes.length ? `: ${partes.join(", ")}` : "") },
     });
     cel.createSpan({ cls: "cal-num", text: String(d.getDate()) });
     const marcas = cel.createSpan({ cls: "cal-marcas" });
-    for (const area of [...new Set(regs.map(r => r.area))].slice(0, 4)) marcas.createSpan({ cls: "cal-ponto" }).style.background = cor(area);
+    for (const area of [...new Set(info?.registros.map(r => r.area))].slice(0, 4)) marcas.createSpan({ cls: "cal-ponto" }).style.background = cor(area);
     if (info?.reunioes.length) marcas.createSpan({ cls: "cal-reuniao" });
     cel.onclick = () => { est.sel = k; est.tudo = false; desenhar(); };
   }
   const leg = cal.createDiv({ cls: "cal-legenda" });
   if (PASTA_REGISTROS) leg.createSpan({ text: "● trabalho registrado" });
-  leg.createSpan({ text: "◆ reunião" });
-  if (comDiario) leg.createSpan({ cls: "cal-leg-diario", text: "sublinhado: diário" });
+  if (!window.painelArea) leg.createSpan({ text: "◆ reunião" });
+  if (comDiario && !window.painelArea) leg.createSpan({ cls: "cal-leg-diario", text: "sublinhado: diário" });
 
   // o dia escolhido: diario, reunioes e um item por projeto (o registro mais recente)
-  const info = dias[est.sel] ?? { registros: [], reunioes: [], diario: null };
+  const info = infoDe(est.sel) ?? { registros: [], reunioes: [], diario: null };
   const [a, m, d] = est.sel.split("-").map(Number);
   const painel = cal.createDiv({ cls: "cal-painel" });
   painel.createDiv({ cls: "cal-painel-titulo", text: data(new Date(a, m - 1, d), { weekday: "long", day: "numeric", month: "long" }) });
   if (info.diario) link(painel, info.diario, "cal-item", "📓 Diário do dia");
-  else if (est.sel === HOJE && comDiario) painel.createEl("button", { cls: "cal-botao", text: "Criar o diário de hoje" }).onclick = () => app.commands.executeCommandById(CMD_DIARIO_HOJE);
+  else if (est.sel === HOJE && comDiario && !window.painelArea) painel.createEl("button", { cls: "cal-botao", text: "Criar o diário de hoje" }).onclick = () => app.commands.executeCommandById(CMD_DIARIO_HOJE);
   for (const r of info.reunioes) link(painel, r.caminho, "cal-item", `◆ ${r.titulo}${r.aberta ? " (aberta)" : ""}`);
   const projetos = new Map();
-  for (const r of info.registros.filter(daArea).sort((x, y) => y.hora.localeCompare(x.hora))) {
+  for (const r of [...info.registros].sort((x, y) => y.hora.localeCompare(x.hora))) {
     const g = projetos.get(r.projeto); if (g) g.n++; else projetos.set(r.projeto, { ...r, n: 1 });
   }
   const MAX = 6, todos = [...projetos.values()];
@@ -186,12 +187,15 @@ const desenhar = () => {
   if (!info.diario && !info.reunioes.length && !projetos.size && est.sel !== HOJE) painel.createDiv({ cls: "cal-vazio", text: "Nada neste dia." });
 };
 desenhar();
-q.aoFiltrar = desenhar; // clicou numa area do quadro: o calendario e o dia mostram so ela
+// clicou numa area do quadro: o calendario e o dia mostram so ela, e o que nao tem area (habitos, notas, reunioes) some
+const filtrar = () => raiz.classList.toggle("home-filtrando", !!window.painelArea);
+filtrar();
+q.aoFiltrar = () => { filtrar(); desenhar(); };
 
 // ---- notas: o que esta em andamento (esquerda) e o que mexi por ultimo (direita)
 const lista = (pai, titulo, paginas, comPasta) => {
-  pai.createDiv({ cls: "home-h", text: titulo });
-  const caixa = pai.createDiv({ cls: "home-caixa home-lista" });
+  pai.createDiv({ cls: "home-h home-pessoal", text: titulo });
+  const caixa = pai.createDiv({ cls: "home-caixa home-lista home-pessoal" });
   for (const p of paginas) {
     const a = link(caixa, p.file.path, "home-nota");
     a.createSpan({ cls: "home-nota-nome", text: String(p.title ?? p.file.name) }); // o title da nota, se houver

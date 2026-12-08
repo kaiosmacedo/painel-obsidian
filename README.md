@@ -6,7 +6,7 @@ Ela não é um tema nem um modelo fixo. Ela lê o seu cofre, pergunta o que vale
 
 ## O que aparece
 - **Topo:** a data, as reuniões ainda abertas e botões para o diário de hoje, nota nova e busca.
-- **Cartões:** "Esperando você", "Em andamento" e "A fazer", juntando todos os quadros, com a cor da área e há quanto tempo cada um está parado. Cartão parado há 3 dias ou mais fica com a idade em laranja. Clicando numa área no alto, só ela aparece (os cartões e o calendário), e as outras etiquetas apagam; outro clique volta a todas.
+- **Cartões:** "Esperando você", "Em andamento" e "A fazer", juntando todos os quadros, com a cor da área e há quanto tempo cada um está parado. Cartão parado há 3 dias ou mais fica com a idade em laranja. Clicando numa área no alto, só ela aparece (os cartões e o calendário), o que não tem área (hábitos, notas, reuniões e diário) some e as outras etiquetas apagam; outro clique volta a todas.
 - **Semana de hábitos:** poucos hábitos, com meta por semana. Um clique no dia marca, e a barra fica verde ao bater a meta.
 - **Calendário:** um ponto por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando no dia, aparece o que houve nele.
 - **Notas:** a pasta em andamento e as notas mexidas por último.

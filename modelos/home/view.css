@@ -6,6 +6,8 @@
 .sem-titulo .inline-title, .sem-titulo .metadata-container { display:none !important; }
 .home-caixa { background:var(--background-secondary); border-radius:10px; padding:10px 12px; }
 .home-h { font-weight:600; margin:24px 0 8px; }
+/* uma area filtrada nas etiquetas do quadro: some o que nao tem area (habitos, notas, reunioes abertas) */
+.home-filtrando .home-pessoal { display:none; }
 
 .home-topo { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
 .home-data { font-size:1.6em; font-weight:700; line-height:1.2; }
