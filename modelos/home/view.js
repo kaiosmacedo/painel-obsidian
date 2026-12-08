@@ -16,6 +16,8 @@ const TITULO_EM_ANDAMENTO = "";       // o titulo da lista; vazio usa o nome da 
 const FORA_DE_RECENTES = ["Central", "Diário", "Templates"]; // pastas que nao entram em "Mexidas por ultimo"
 const RECENTES_NA_ESQUERDA = false; // "Mexidas por ultimo" na coluna da esquerda (bom quando ela tem pouco: sem quadro nem habitos)
 const PASTAS_PRIVADAS = ["Diário"];                   // o teste sem o pessoal nao le estas pastas
+const BANNER = "";                                    // uma imagem do cofre atras da data e dos botoes (ex.: "Painel/banner.jpg"); "" desliga
+const BANNER_FOCO = "center";                         // a parte da imagem que aparece na faixa, como no CSS: "60% 50%", "top", "right"
 const ACOES = [["Diário de hoje", CMD_DIARIO_HOJE], ["Nova nota", "file-explorer:new-file"], ["Buscar", "switcher:open"]]; // [texto, comando ou link obsidian://]
 // ---- fim do ajuste
 
@@ -46,8 +48,13 @@ for (const p of dv.pages().where(p => p.type === "reuniao" && !privada(p.file.pa
 }
 if (comDiario) for (const p of dv.pages(`"${PASTA_DIARIO}"`)) if (/^\d{4}-\d\d-\d\d$/.test(p.file.name)) dia(p.file.name).diario = p.file.path;
 
-// ---- topo: o dia, reunioes abertas e acoes
-const topo = raiz.createDiv({ cls: "home-topo" });
+// ---- topo: o dia, reunioes abertas e acoes; com BANNER, por cima da imagem
+const arqBanner = BANNER ? app.vault.getAbstractFileByPath(BANNER) : null;
+const topo = raiz.createDiv({ cls: "home-topo" + (arqBanner ? " home-banner" : "") });
+if (arqBanner) {
+  topo.style.setProperty("--home-banner", `url("${app.vault.getResourcePath(arqBanner)}")`);
+  topo.style.setProperty("--home-banner-foco", BANNER_FOCO);
+}
 const hojeEl = topo.createDiv();
 hojeEl.createDiv({ cls: "home-data", text: data(hoje, { weekday: "long", day: "numeric", month: "long" }) });
 const abertas = Object.values(dias).flatMap(d => d.reunioes).filter(r => r.aberta);

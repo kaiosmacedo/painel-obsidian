@@ -5,7 +5,7 @@ Uma skill para o Claude Code que monta com você um **painel no Obsidian**: a Ho
 Ela não é um tema nem um modelo fixo. Ela lê o seu cofre, pergunta o que vale levar da Home que você já tem, instala a partir de um código testado e confere na tela com você. O código nasceu num cofre real, com sete quadros de área e dois computadores, e foi refeito até o dono dizer "ficou ótimo".
 
 ## O que aparece
-- **Topo:** a data, as reuniões ainda abertas e botões para o diário de hoje, nota nova e busca.
+- **Topo:** a data, as reuniões ainda abertas e botões para o diário de hoje, nota nova e busca. Se você quiser, tudo isso por cima de uma imagem sua, como um banner.
 - **Cartões:** "Esperando você", "Em andamento" e "A fazer", juntando todos os quadros, com a cor da área e há quanto tempo cada um está parado. Cartão parado há 3 dias ou mais fica com a idade em laranja. Clicando numa área no alto, só ela aparece (os cartões e o calendário), o que não tem área (hábitos, notas, reuniões e diário) some e as outras etiquetas apagam; outro clique volta a todas.
 - **Semana de hábitos:** poucos hábitos, com meta por semana. Um clique no dia marca, e a barra fica verde ao bater a meta.
 - **Calendário:** um ponto por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando no dia, aparece o que houve nele.

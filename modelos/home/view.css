@@ -14,6 +14,11 @@
 .home-avisos { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
 .home a.home-aviso { font-size:.8em; padding:1px 10px; border-radius:999px; background:var(--background-modifier-border); color:var(--color-orange); text-decoration:none; }
 .home-acoes { display:flex; gap:6px; }
+/* BANNER: a imagem atras da data e dos botoes, escurecida nas pontas para o texto aparecer em qualquer tema */
+.home-topo.home-banner { min-height:170px; align-items:flex-end; padding:20px 24px; border-radius:14px;
+  background:linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.12) 55%, rgba(0,0,0,.45)), var(--home-banner) var(--home-banner-foco, center) / cover no-repeat; }
+.home-banner .home-data { font-size:2.1em; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.7); }
+.home-banner .home-acoes button:not(.mod-cta) { background:rgba(0,0,0,.45); color:#fff; box-shadow:none; backdrop-filter:blur(6px); }
 
 /* duas colunas: esquerda flexivel e direita de 320px; viram uma so em tela estreita */
 .home-duas { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:24px; align-items:start; }

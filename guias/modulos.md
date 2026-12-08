@@ -77,6 +77,8 @@ Um texto vazio (`""`) desliga a parte.
 | `RECENTES_NA_ESQUERDA` | `true` leva "Mexidas por último" para a coluna da esquerda. Bom quando a Home não tem quadro nem hábitos: a esquerda ganha conteúdo e tudo cabe numa tela |
 | `PASTAS_PRIVADAS` | O que o teste com `semPrivado` não lê |
 | `ACOES` | Os botões do topo: `[texto, id do comando ou link]`. O primeiro fica em destaque. Um link `obsidian://open?vault=<outro cofre>&file=<nota>` abre nota de outro cofre (por exemplo, o Quadro geral do cofre onde mora o Central) |
+| `BANNER` | Uma imagem do cofre no alto da Home, atrás da data e dos botões, escurecida nas pontas para o texto aparecer. A imagem fica **dentro do cofre** (uma cópia leve, de uns 2400 px de largura e algumas centenas de KB), para abrir no outro computador e no celular; um caminho do disco só abriria nesta máquina. Ela substitui os plugins de banner (como o Pixel Banner), que podem ser desinstalados. `""` desliga |
+| `BANNER_FOCO` | A parte da imagem que aparece na faixa, como no `background-position` do CSS: `"center"`, `"60% 50%"`, `"top"` |
 
 Para achar o id de um comando: Configurações → Atalhos mostra o nome; o id é o do plugin mais o do comando (`file-explorer:new-file`, `switcher:open`). Na dúvida, rode `app.commands.listCommands()` no console do Obsidian.
 
