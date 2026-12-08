@@ -16,8 +16,9 @@ const TITULO_EM_ANDAMENTO = "";       // o titulo da lista; vazio usa o nome da 
 const FORA_DE_RECENTES = ["Central", "Diário", "Templates"]; // pastas que nao entram em "Mexidas por ultimo"
 const RECENTES_NA_ESQUERDA = false; // "Mexidas por ultimo" na coluna da esquerda (bom quando ela tem pouco: sem quadro nem habitos)
 const PASTAS_PRIVADAS = ["Diário"];                   // o teste sem o pessoal nao le estas pastas
-const BANNER = "";                                    // uma imagem do cofre atras da data e dos botoes (ex.: "Painel/banner.jpg"); "" desliga
+const BANNER = "";                                    // uma imagem do cofre, ou uma pasta de imagens (uma por dia), atras da data e dos botoes; "" desliga
 const BANNER_FOCO = "center";                         // a parte da imagem que aparece na faixa, como no CSS: "60% 50%", "top", "right"
+const BANNER_COR = true;                              // a cor de destaque do Obsidian inteiro sai da imagem do dia
 const ACOES = [["Diário de hoje", CMD_DIARIO_HOJE], ["Nova nota", "file-explorer:new-file"], ["Buscar", "switcher:open"]]; // [texto, comando ou link obsidian://]
 // ---- fim do ajuste
 
@@ -48,12 +49,51 @@ for (const p of dv.pages().where(p => p.type === "reuniao" && !privada(p.file.pa
 }
 if (comDiario) for (const p of dv.pages(`"${PASTA_DIARIO}"`)) if (/^\d{4}-\d\d-\d\d$/.test(p.file.name)) dia(p.file.name).diario = p.file.path;
 
-// ---- topo: o dia, reunioes abertas e acoes; com BANNER, por cima da imagem
-const arqBanner = BANNER ? app.vault.getAbstractFileByPath(BANNER) : null;
-const topo = raiz.createDiv({ cls: "home-topo" + (arqBanner ? " home-banner" : "") });
-if (arqBanner) {
-  topo.style.setProperty("--home-banner", `url("${app.vault.getResourcePath(arqBanner)}")`);
+// ---- topo: o dia, reunioes abertas e acoes; com BANNER, por cima da imagem do dia
+// BANNER e uma imagem ou uma pasta de imagens: da pasta, uma por dia (a mesma em todo aparelho), em ordem de nome; o
+// nome da imagem, no canto, passa para a proxima ate fechar o Obsidian. Com BANNER_COR, a cor de destaque do Obsidian
+// inteiro sai da imagem: o matiz que mais aparece entre os pixels com cor; imagem sem cor da prateado.
+const origem = BANNER ? app.vault.getAbstractFileByPath(BANNER) : null;
+const imagens = !origem ? [] : origem.children
+  ? origem.children.filter(f => /^(jpe?g|png|webp|avif)$/i.test(f.extension ?? "")).sort((a, b) => a.name.localeCompare(b.name))
+  : [origem];
+const corDe = async arq => {
+  const cache = window.painelCores ??= {}, k = `${arq.path}|${arq.stat.mtime}`;
+  if (cache[k]) return cache[k];
+  const img = await createImageBitmap(new Blob([await app.vault.readBinary(arq)])); // do arquivo, e nao do app://: o canvas nao fica bloqueado
+  const W = 48, H = 18, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, W, H); img.close?.();
+  const px = cx.getImageData(0, 0, W, H).data, peso = Array(36).fill(0), sat = Array(36).fill(0);
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (d < .08 || l < .1 || l > .92) continue; // cinza, preto ou branco
+    const s = d / (1 - Math.abs(2 * l - 1)), h = ((max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60) % 360;
+    peso[Math.floor(h / 10)] += s * d; sat[Math.floor(h / 10)] += s * s * d;
+  }
+  const viz = k => [(k + 35) % 36, k, (k + 1) % 36], soma = (a, ks) => ks.reduce((t, k) => t + a[k], 0);
+  const topo3 = [...peso.keys()].reduce((m, k) => soma(peso, viz(k)) > soma(peso, viz(m)) ? k : m, 0);
+  const total = soma(peso, viz(topo3)), escuro = document.body.classList.contains("theme-dark");
+  const h = (viz(topo3).reduce((t, k) => t + ((k - topo3 + 54) % 36 - 18 + topo3) * 10 * peso[k], 0) / (total || 1) + 5 + 360) % 360; // +5: o meio da faixa de 10 graus
+  return cache[k] = total < 2 ? { h: 220, s: 10, l: escuro ? 74 : 40 } // quase sem cor: prateado
+    : { h: Math.round(h), s: Math.round(Math.min(78, Math.max(22, soma(sat, viz(topo3)) / total * 130))), l: escuro ? 66 : 42 };
+};
+const topo = raiz.createDiv({ cls: "home-topo" + (imagens.length ? " home-banner" : "") });
+const nomeBanner = imagens.length ? topo.createEl("button", { cls: "home-banner-nome" }) : null;
+const pintarBanner = () => {
+  const arq = imagens[(Math.floor(hoje.getTime() / 864e5) + (est.banner ?? 0)) % imagens.length];
+  topo.style.setProperty("--home-banner", `url("${app.vault.getResourcePath(arq)}")`);
   topo.style.setProperty("--home-banner-foco", BANNER_FOCO);
+  nomeBanner.setText(imagens.length > 1 ? `${arq.basename}  ↻` : arq.basename);
+  nomeBanner.disabled = imagens.length < 2;
+  if (BANNER_COR) corDe(arq).then(c => {
+    const b = document.body.style;
+    b.setProperty("--accent-h", String(c.h)); b.setProperty("--accent-s", `${c.s}%`); b.setProperty("--accent-l", `${c.l}%`);
+  }).catch(() => { /* sem a cor: fica a do tema */ });
+};
+if (nomeBanner) {
+  nomeBanner.setAttr("aria-label", "Próxima imagem");
+  nomeBanner.onclick = () => { est.banner = (est.banner ?? 0) + 1; pintarBanner(); };
+  pintarBanner();
 }
 const hojeEl = topo.createDiv();
 hojeEl.createDiv({ cls: "home-data", text: data(hoje, { weekday: "long", day: "numeric", month: "long" }) });

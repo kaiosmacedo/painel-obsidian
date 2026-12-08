@@ -10,7 +10,7 @@ Você vai montar com a pessoa um **painel no Obsidian**: uma Home que abre com o
 O código saiu de um cofre real, refeito e validado com o dono ao longo de uma noite: Windows, tema escuro, Dataview, Kanban, Periodic Notes e Homepage, sete quadros de área e dois computadores escrevendo no mesmo cofre. Ele está em `modelos/`, com um bloco de ajuste no alto de cada arquivo. Outro cofre muda as pastas, as áreas e as cores. O desenho é o mesmo.
 
 ## O que a pessoa ganha
-- **Home:** a data e três botões (diário de hoje, nova nota, buscar), por cima de uma imagem de banner, se a pessoa quiser; os cartões "Esperando você", "Em andamento" e "A fazer"; a semana de hábitos; o calendário com um ponto colorido por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando num dia, aparece o que houve nele. Clicando numa área no alto (as etiquetas coloridas), a Home mostra só os cartões e o calendário dela, esconde o que não tem área (os hábitos, as listas de notas, as reuniões e o diário) e apaga as outras etiquetas: bom para mostrar a um time só o trabalho de uma área. Outro clique na mesma área volta a todas; clique em outra para trocar. Embaixo, as notas em andamento e as mexidas por último.
+- **Home:** a data e três botões (diário de hoje, nova nota, buscar), por cima de uma imagem de banner, se a pessoa quiser (ou de uma pasta delas, uma por dia, com a cor de destaque do Obsidian tirada da imagem); os cartões "Esperando você", "Em andamento" e "A fazer"; a semana de hábitos; o calendário com um ponto colorido por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando num dia, aparece o que houve nele. Clicando numa área no alto (as etiquetas coloridas), a Home mostra só os cartões e o calendário dela, esconde o que não tem área (os hábitos, as listas de notas, as reuniões e o diário) e apaga as outras etiquetas: bom para mostrar a um time só o trabalho de uma área. Outro clique na mesma área volta a todas; clique em outra para trocar. Embaixo, as notas em andamento e as mexidas por último.
 - **Quadro geral:** as quatro colunas de todos os quadros, com "Feito" só da última semana. A idade de cada cartão fica laranja quando passa de 3 dias sem novidade. As etiquetas das áreas filtram como na Home.
 - **Com o kit de trabalho:** o cartão abre o último registro do projeto, e o 💬 abre a conversa do Claude que fez o trabalho. Com o mouse parado no cartão, abre a ficha do projeto, montada de todos os registros dele: o que depende da pessoa, os checkpoints mais recentes (vídeo, PDF, áudio e nota, com o tamanho de cada vídeo e áudio, inclusive os de registros antigos), o que foi feito, onde está cada coisa, o histórico e as conversas.
 
@@ -30,6 +30,7 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 | `guias/conversas.md` | Fase 6: o link da conversa do Claude (só com o kit de trabalho e o app Claude) |
 | `modelos/quadro/`, `modelos/home/` | O código: `view.js` e `view.css` de cada parte |
 | `modelos/notas/` | As notas `Home.md`, `Quadro geral.md` e `Hábitos.md` |
+| `modelos/snippets/painel-platina.css` | Opcional: o preto platinado para o tema Minimal (`guias/modulos.md`, "O tema") |
 | `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo e que a ficha acha os checkpoints num cofre de teste (precisa do node). Também falha se a pasta citar o nome da máquina em que roda ou uma palavra da lista de nomes privados de quem mantém a skill |
 | `teste/obsidian-falso.js` | Roda o `quadro/` fora do Obsidian, só lendo uma pasta: os cartões, os checkpoints e o texto de cada ficha, em JSON. O `testar.ps1` usa; serve também para medir num cofre de verdade |
 
@@ -52,7 +53,8 @@ Leia `guias/modulos.md`. Mostre as partes (quadro, semana de hábitos, calendár
 - os hábitos da semana e a meta de cada um (comece com poucos: dois ou três);
 - a pasta do diário e o formato do nome (precisa dar `AAAA-MM-DD`);
 - a pasta "em andamento", se houver, e as pastas que não entram em "Mexidas por último";
-- o que a Home atual tem e vai junto (ou some).
+- o que a Home atual tem e vai junto (ou some);
+- o banner (uma imagem ou uma pasta delas) e o tema: o testado é o Minimal com o preto platinado.
 
 ## Fase 3. Instalar
 Explique o que vai criar e espere o "sim". Depois:
@@ -60,6 +62,7 @@ Explique o que vai criar e espere o "sim". Depois:
 2. Copie `modelos/quadro/` e `modelos/home/` para uma pasta do cofre (no kit, `Central/Painel/`; fora dele, `Painel/`). Preencha o bloco de ajuste no alto de cada `view.js` com o que foi combinado. Fora desse bloco, não mude nada.
 3. Crie as notas a partir de `modelos/notas/`, trocando no `dv.view(...)` o caminho da pasta do passo 2. `Hábitos.md` sai com os hábitos combinados e `dias: []`.
 4. Confira os caminhos: cada `dv.view("X")` precisa achar `X/view.js`.
+   Com o preto platinado: copie `modelos/snippets/painel-platina.css` para `.obsidian/snippets` e peça para a pessoa escolher o Minimal e ligar o fragmento em Configurações → Aparência (pela tela, não pelo `appearance.json`).
 
 ## Fase 4. Testar sem ver o pessoal
 1. Crie uma nota de teste, na mesma pasta do código, com as mesmas `cssclasses` da Home e `await dv.view("<pasta>/home", { semPrivado: true })`. Ela desenha a Home sem ler as `PASTAS_PRIVADAS`.

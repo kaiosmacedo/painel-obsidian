@@ -1,8 +1,15 @@
 /* Notas com cssclasses: painel (Quadro geral e Home) usam a largura da janela, até 1500px. */
-.painel { --file-line-width: 1500px; }
+.painel { --file-line-width: 1500px; --line-width: 1500px; --max-width: 96%; } /* as duas ultimas: o tema Minimal usa as dele */
+/* acabamento das caixas e dos cartoes (Home, Quadro geral): um degrau acima da pagina em qualquer tema,
+   borda fina, um brilho no alto (como metal escovado) e sombra */
+.qg, .home { --pn-borda: color-mix(in srgb, var(--text-normal) 9%, transparent);
+  --pn-fundo: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  --pn-reflexo: linear-gradient(180deg, rgba(255,255,255,.045), transparent 42%);
+  --pn-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 24px -16px rgba(0,0,0,.75); }
 
 .qg-areas { display:flex; flex-wrap:wrap; gap:6px; }
-.qg a.qg-area-link { font-size:.78em; padding:1px 10px; border-radius:999px; border:1px solid var(--qg-cor); color:var(--qg-cor); text-decoration:none; cursor:pointer; transition:opacity .15s; }
+.qg a.qg-area-link { font-size:.78em; padding:1px 10px; border-radius:999px; border:1px solid var(--qg-cor); color:var(--qg-cor); text-decoration:none; cursor:pointer; transition:opacity .15s;
+  background:color-mix(in srgb, var(--qg-cor) 10%, transparent); }
 /* Uma area filtrada: a etiqueta dela acesa, as outras apagadas (o clique nelas troca o filtro) */
 .qg-filtrando a.qg-area-link { opacity:.35; }
 .qg-filtrando a.qg-area-link:hover, .qg-filtrando a.qg-area-link:focus-visible { opacity:.75; }
@@ -11,9 +18,15 @@
 .qg-conta { font-size:.75em; padding:0 8px; border-radius:999px; background:var(--background-modifier-border); color:var(--text-muted); }
 .qg-vazia .qg-titulo { font-weight:normal; color:var(--text-faint); margin:14px 0 0; }
 .qg-grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
-.qg a.qg-card { display:flex; flex-direction:column; gap:2px; padding:8px 12px; border-radius:8px; background:var(--background-secondary); border-left:3px solid var(--qg-cor); color:var(--text-normal); text-decoration:none; cursor:pointer; }
-.qg a.qg-card:hover, .qg a.qg-card:focus-visible { box-shadow:0 0 0 1px var(--qg-cor); outline:none; }
+/* o cartao: a cor da area tinge o canto de cima e a borda; com o mouse, ele sobe e brilha na cor dela */
+.qg a.qg-card { display:flex; flex-direction:column; gap:3px; padding:10px 14px 11px; border-radius:12px; color:var(--text-normal); text-decoration:none; cursor:pointer;
+  background:var(--pn-reflexo), linear-gradient(160deg, color-mix(in srgb, var(--qg-cor) 12%, var(--pn-fundo)), var(--pn-fundo) 55%);
+  border:1px solid var(--pn-borda, transparent); border-left:3px solid var(--qg-cor); box-shadow:var(--pn-sombra, none);
+  transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.qg a.qg-card:hover, .qg a.qg-card:focus-visible { transform:translateY(-2px); outline:none; border-color:color-mix(in srgb, var(--qg-cor) 45%, transparent); border-left-color:var(--qg-cor);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 16px 30px -18px color-mix(in srgb, var(--qg-cor) 75%, transparent); }
 .qg-feito a.qg-card { opacity:.65; }
+.qg-feito a.qg-card:hover { opacity:1; }
 .qg-topo { display:flex; justify-content:space-between; gap:8px; font-size:.72em; }
 .qg-area { color:var(--qg-cor); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
 .qg-topo-lado { display:flex; align-items:center; gap:6px; }
@@ -23,7 +36,7 @@
 .qg-conversa:hover, .qg-conversa:focus-visible { opacity:1; }
 .qg-idade { color:var(--text-faint); white-space:nowrap; }
 .qg-idade.qg-parado { color:var(--color-orange); font-weight:600; }
-.qg-projeto { font-weight:600; line-height:1.3; }
+.qg-projeto { font-weight:600; line-height:1.3; margin-top:2px; }
 .qg-resumo { font-size:.85em; line-height:1.35; color:var(--text-muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .qg-mais { font-size:.8em; color:var(--text-muted); margin-top:6px; }
 .qg a.qg-abrir { margin-left:auto; font-size:.8em; font-weight:normal; color:var(--text-muted); text-decoration:none; }

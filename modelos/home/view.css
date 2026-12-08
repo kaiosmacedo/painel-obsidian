@@ -4,7 +4,7 @@
 .painel { --file-line-width: 1500px; }
 /* a Home abre direto no dia: sem o titulo da nota e sem as propriedades */
 .sem-titulo .inline-title, .sem-titulo .metadata-container { display:none !important; }
-.home-caixa { background:var(--background-secondary); border-radius:10px; padding:10px 12px; }
+.home-caixa { background:var(--pn-reflexo, none), var(--pn-fundo, var(--background-secondary)); border-radius:12px; padding:10px 12px; border:1px solid var(--pn-borda, transparent); box-shadow:var(--pn-sombra, none); }
 .home-h { font-weight:600; margin:24px 0 8px; }
 /* uma area filtrada nas etiquetas do quadro: some o que nao tem area (habitos, notas, reunioes abertas) */
 .home-filtrando .home-pessoal { display:none; }
@@ -15,10 +15,15 @@
 .home a.home-aviso { font-size:.8em; padding:1px 10px; border-radius:999px; background:var(--background-modifier-border); color:var(--color-orange); text-decoration:none; }
 .home-acoes { display:flex; gap:6px; }
 /* BANNER: a imagem atras da data e dos botoes, escurecida nas pontas para o texto aparecer em qualquer tema */
-.home-topo.home-banner { min-height:170px; align-items:flex-end; padding:20px 24px; border-radius:14px;
+.home-topo.home-banner { position:relative; min-height:170px; align-items:flex-end; padding:20px 24px; border-radius:14px;
   background:linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.12) 55%, rgba(0,0,0,.45)), var(--home-banner) var(--home-banner-foco, center) / cover no-repeat; }
 .home-banner .home-data { font-size:2.1em; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.7); }
 .home-banner .home-acoes button:not(.mod-cta) { background:rgba(0,0,0,.45); color:#fff; box-shadow:none; backdrop-filter:blur(6px); }
+/* o nome da imagem do dia, no canto: o clique passa para a proxima */
+.home .home-banner button.home-banner-nome { position:absolute; top:10px; right:14px; height:auto; padding:2px 10px; border-radius:999px; font-size:.72em;
+  background:rgba(0,0,0,.35); color:rgba(255,255,255,.7); box-shadow:none; backdrop-filter:blur(6px); }
+.home .home-banner button.home-banner-nome:hover:not(:disabled) { background:rgba(0,0,0,.6); color:#fff; }
+.home .home-banner button.home-banner-nome:disabled { cursor:default; }
 
 /* duas colunas: esquerda flexivel e direita de 320px; viram uma so em tela estreita */
 .home-duas { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:24px; align-items:start; }
@@ -59,7 +64,7 @@
 .hab-meta.ok .hab-barra > span { background:var(--color-green); }
 
 /* calendario */
-.cal { background:var(--background-secondary); border-radius:10px; padding:12px; }
+.cal { background:var(--pn-reflexo, none), var(--pn-fundo, var(--background-secondary)); border-radius:12px; padding:12px; border:1px solid var(--pn-borda, transparent); box-shadow:var(--pn-sombra, none); }
 .cal-cab { display:flex; align-items:center; gap:4px; margin-bottom:8px; }
 .cal-mes { flex:1; text-align:center; font-weight:600; }
 .cal-grade { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }

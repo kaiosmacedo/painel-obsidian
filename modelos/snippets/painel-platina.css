@@ -1,0 +1,10 @@
+/* Preto platinado, para o tema Minimal no modo escuro: fundo quase preto com um fio da cor de destaque
+   e texto prateado. Com o BANNER_COR da Home, a cor de destaque sai da imagem do dia, entao o fundo
+   muda junto com o banner. Nos outros temas nao faz nada (sao variaveis do Minimal).
+   Vai em .obsidian/snippets e se liga em Configuracoes > Aparencia > Fragmentos CSS. */
+body.theme-dark {
+  --base-h: var(--accent-h);
+  --base-s: 7%;
+  --bg1: hsl(var(--base-h), var(--base-s), 8.5%);
+  --bg2: hsl(var(--base-h), var(--base-s), 6.5%);
+}
