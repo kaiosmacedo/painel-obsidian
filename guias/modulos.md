@@ -24,7 +24,7 @@ O cartão `- [ ] **Projeto** · resumo [[registro]]` vira título, resumo e idad
 No rosto do cartão entram duas marcas: 🎬 quando o projeto tem checkpoint e `×N` quando o projeto tem mais de um registro. O 🎬 vem só do que o Obsidian já sabe sem ler arquivo: os `artefatos:` de um registro, um link do registro para um vídeo, um PDF, um áudio ou uma nota de `PASTAS_CHECKPOINTS`, ou uma nota de checkpoint com `projeto:` igual ao do cartão. O checkpoint que só o texto de um registro antigo cita ganha o 🎬 depois que a ficha do cartão abre uma vez.
 
 ### A ficha do cartão
-Com o mouse parado no cartão, abre a ficha do projeto no lugar do preview do Obsidian. Ela é montada de todos os registros do projeto, e não só do último:
+Com o mouse parado no cartão, abre a ficha do projeto no lugar do preview do Obsidian. Ela é montada de todos os registros do projeto, e não só do último. Os registros do mesmo projeto gravados em outro quadro, por outra máquina, entram no mesmo histórico; se o mais recente é de lá, o alto da ficha diz "segue no quadro" e o nome dele. Uma lista que chegou grudada por vírgula ("um item,Outro item") aparece com um item por linha:
 
 1. **Cabeçalho:** a área, o projeto, a coluna, a idade e o 💬.
 2. **Depende de você** ("Falta", fora do "Esperando você"): o pendente do último registro, em lista. A tarefa marcada aparece riscada.

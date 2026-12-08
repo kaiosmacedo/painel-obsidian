@@ -73,6 +73,8 @@ try {
     & $reg '2026-11-25 1000 TESTE Projeto A' TESTE 'Projeto A' "artefatos:`n  - 'Vídeo | Central/Checkpoints/Novo A - resumo para decidir.mp4'`n  - 'PDF | Central/Checkpoints/Novo A - resumo para decidir.pdf'`n  - 'Nota | Central/Checkpoints/Novo A - resumo para decidir.md'`n" "- **Feito:** Conferido com a Revisão de novembro do projeto.`n- **Onde está:** a cópia em Central/Checkpoints/Deck dobrado A.pdf"
     & $reg '2026-11-28 1000 TESTE Projeto B' TESTE 'Projeto B' '' "- **Onde está:** $disco\pasta B; e o resto em Central/Checkpoints"
     & $reg '2026-11-28 1000 OUTRA Projeto C' OUTRA 'Projeto C' '' "- **Onde está:** $disco\saida A"
+    # o mesmo projeto registrado em outro quadro, por outra maquina, com a lista grudada por virgula: um historico so, um item cada
+    Gravar "$dt\2026-11-29 1000 OUTRA Projeto B.md" "---`ntype: registro`nmaquina: OUTRA`narea: Outra`nprojeto: `"Projeto B`"`n---`n`n# Seguiu no outro quadro`n`n- **Feito:** Primeiro item feito,Segundo item feito, com vírgula comum`n" | Out-Null
 
     $saida = node (Join-Path $PSScriptRoot 'teste\obsidian-falso.js') (Join-Path $t 'cofre') TESTE | Out-String
     Exigir ($LASTEXITCODE -eq 0) "o Obsidian falso falhou: $saida"
@@ -103,6 +105,7 @@ try {
     $ord = @($A.checkpoints.quando); Exigir ((($ord | Sort-Object -Descending) -join '|') -eq ($ord -join '|')) 'A: os checkpoints vem do mais novo ao mais velho'
     Exigir ($A.marca) 'A: o 🎬 vem dos artefatos'
     Exigir (@($B.checkpoints).Count -eq 0 -and -not $B.marca) "B: a pasta mais velha que o projeto e a pasta larga nao dao checkpoint (veio: $(@($B.checkpoints.titulo) -join ' | '))"
+    Exigir ($B.registros -eq 2 -and $B.ficha -match 'segue no quadro Outra' -and $B.ficha -match "Primeiro item feito\nSegundo item feito, com vírgula comum\n") "B: o registro do mesmo projeto em outro quadro entra na ficha, com a lista grudada separada: $($B.ficha)"
     Exigir ((@($C.checkpoints.titulo) -join '|') -eq 'Ficha C' -and $C.marca) "C: so a nota com projeto: (o disco de outra maquina nao se le); veio: $(@($C.checkpoints.titulo) -join ' | ')"
     Exigir ($A.ficha -notmatch 'não abriu' -and $B.ficha -notmatch 'não abriu' -and $C.ficha -notmatch 'não abriu') 'uma ficha nao abriu'
 } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }

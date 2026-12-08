@@ -55,7 +55,9 @@ const conversaDe = opcoes.conversaDe = r => {
 
 // ---- um campo do registro: "- **Rotulo:** texto" (antes da 0.18.0 do kit, um paragrafo: aqui vira uma frase por item)
 // ou o rotulo sozinho com os itens embaixo. Devolve { texto, nivel, feito }. Mesmo leitor do campos.ps1 do kit.
+// Virgula sem espaco antes de maiuscula ("um item,Outro item") e lista que chegou grudada ao registrar: um item cada.
 const frases = (t, rotulo) => (rotulo === "Onde está" ? t.split(/\s+;\s+|;\s+/) : [t])
+  .flatMap(p => p.split(/(?<=\S),(?=\p{Lu})/u))
   .flatMap(p => p.split(/(?<=[.!?])\s+(?=["“'(\[`*]?[A-ZÀ-Ý])/u)).map(s => s.trim()).filter(Boolean);
 const itens = opcoes.itens = (texto, rotulo) => {
   const linhas = String(texto ?? "").split(/\r?\n/), marca = `- **${rotulo}:**`;
@@ -79,9 +81,9 @@ const porProjeto = new Map();
 if (PASTA_REGISTROS) for (const p of dv.pages(`"${PASTA_REGISTROS}"`)) {
   const q = quandoDe(p.file.name);
   if (!q || !p.projeto) continue;
-  const k = `${p.area}|${p.projeto}`;
+  const k = String(p.projeto); // so o nome: a frente que passou para outra maquina (outro quadro) segue com um historico so
   if (!porProjeto.has(k)) porProjeto.set(k, []);
-  porProjeto.get(k).push({ nome: p.file.name, path: p.file.path, quando: q.chave, curto: q.curto, maquina: String(p.maquina ?? q.maquina).toUpperCase(),
+  porProjeto.get(k).push({ nome: p.file.name, path: p.file.path, quando: q.chave, curto: q.curto, maquina: String(p.maquina ?? q.maquina).toUpperCase(), area: String(p.area ?? ""),
     conversa: p.conversa ? String(p.conversa) : "", artefatos: artefatosDe(p.artefatos) });
 }
 for (const l of porProjeto.values()) l.sort((a, b) => b.nome.localeCompare(a.nome));
@@ -115,8 +117,8 @@ for (const p of quadros) for (const t of p.file.tasks) {
   const coluna = t.section?.subpath ?? "";
   const dias = d ? Math.round((hoje - new Date(d[1], d[2] - 1, d[3])) / 864e5) : null;
   const projeto = m ? m[1] : t.text;
-  const registros = porProjeto.get(`${p.file.name}|${projeto.replace(/"/g, "'")}`) ?? [];
-  const comConversa = registros.find(r => r.conversa); // a conversa mais recente do projeto, de qualquer registro
+  const registros = porProjeto.get(projeto.replace(/"/g, "'")) ?? [];
+  const comConversa = registros.find(r => r.conversa && r.maquina === MAQUINA) ?? registros.find(r => r.conversa); // a conversa mais recente do projeto que abre nesta maquina
   cartoes.push({
     area: p.file.name, coluna, dias, projeto, resumo: m?.[2] ?? "", link: reg ?? p.file.path,
     quando: d ? d[0] : "", hora: d ? `${d[4]}:${d[5]}` : "",
@@ -429,12 +431,14 @@ const montar = async (c, caixa) => {
   cab.createSpan({ cls: "qg-f-estado", text: c.coluna });
   cab.createSpan({ cls: "qg-idade" + (c.parado ? " qg-parado" : ""), text: idade(c) });
   if (c.conversa) ligar(cab, "💬 conversa", c.conversa, MAQUINA, "qg-f-link qg-f-conversa");
+  const fora = !!ult.area && ult.area !== c.area; // o ultimo registro e de outro quadro: a frente segue la, em outra maquina
+  if (fora) cab.createSpan({ cls: "qg-f-extra", text: `segue no quadro ${ult.area}, no ${ult.maquina}` });
   caixa.createDiv({ cls: "qg-f-proj", text: c.projeto });
   caixa.createDiv({ cls: "qg-f-titulo", text: tituloDe(ult) });
 
   // 2. o que depende do dono (fora do "Esperando você", o que falta): o pendente do ultimo registro
   const pend = itens(ult.texto, "Pendente");
-  const s2 = sec(c.coluna === "Esperando você" ? "Depende de você" : "Falta");
+  const s2 = sec(c.coluna === "Esperando você" && !fora ? "Depende de você" : "Falta");
   if (pend.length) listar(s2, pend, ult.maquina); else vazio(s2, "Nada pendente no último registro.");
 
   // 3. checkpoints: os tres mais recentes do projeto, com o tamanho de cada video e audio; "ver todos" mostra o resto
