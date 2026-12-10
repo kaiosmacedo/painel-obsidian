@@ -17,7 +17,7 @@ Ela não é um tema nem um modelo fixo. Ela lê o seu cofre, pergunta o que vale
 ## O que você precisa
 - Obsidian no computador, com o plugin **Dataview** (e "Enable JavaScript queries" ligado).
 - Para os cartões: quadros do plugin **Kanban**, de preferência um por área, numa pasta.
-- Opcionais: diário (Daily notes ou Periodic Notes) e o plugin **Homepage**, para a Home abrir sozinha.
+- Opcionais: diário (Daily notes ou Periodic Notes) e o plugin **Homepage**, para a Home abrir sozinha; imagens suas para o banner (a skill põe cópias leves dentro do cofre) e o tema **Minimal**.
 - [Claude Code](https://claude.com/claude-code).
 
 ## Como instalar

@@ -54,7 +54,8 @@ Leia `guias/modulos.md`. Mostre as partes (quadro, semana de hábitos, calendár
 - a pasta do diário e o formato do nome (precisa dar `AAAA-MM-DD`);
 - a pasta "em andamento", se houver, e as pastas que não entram em "Mexidas por último";
 - o que a Home atual tem e vai junto (ou some);
-- o banner (uma imagem ou uma pasta delas) e o tema: o testado é o Minimal com o preto platinado.
+- o banner: se a pessoa quer uma imagem no alto da Home e de onde vêm as imagens (uma pasta de papéis de parede, fotos dela; sem nenhuma, as fotos do espaço da NASA são de domínio público). Com várias, a Home mostra uma por dia, e o nome no canto passa para a próxima;
+- o tema: o testado é o Minimal com o preto platinado. O botão de tema, no banner, alterna os que ela quiser ter à mão (dois ou três; por exemplo, Minimal, Vanilla AMOLED e Cupertino).
 
 ## Fase 3. Instalar
 Explique o que vai criar e espere o "sim". Depois:
@@ -62,7 +63,8 @@ Explique o que vai criar e espere o "sim". Depois:
 2. Copie `modelos/quadro/` e `modelos/home/` para uma pasta do cofre (no kit, `Central/Painel/`; fora dele, `Painel/`). Preencha o bloco de ajuste no alto de cada `view.js` com o que foi combinado. Fora desse bloco, não mude nada.
 3. Crie as notas a partir de `modelos/notas/`, trocando no `dv.view(...)` o caminho da pasta do passo 2. `Hábitos.md` sai com os hábitos combinados e `dias: []`.
 4. Confira os caminhos: cada `dv.view("X")` precisa achar `X/view.js`.
-   Com o preto platinado: copie `modelos/snippets/painel-platina.css` para `.obsidian/snippets` e peça para a pessoa escolher o Minimal e ligar o fragmento em Configurações → Aparência (pela tela, não pelo `appearance.json`).
+5. **Banner**, se combinado: crie a pasta `banners` dentro da pasta do passo 2 e ponha nela **cópias leves** das imagens escolhidas (lado maior com uns 2200 px, JPEG de qualidade 85, poucas centenas de KB cada; no Windows, o `System.Drawing` do PowerShell faz isso, e no Mac, o `sips`). Os originais ficam onde estão: um caminho fora do cofre só abriria nesta máquina, e a pasta dentro do cofre vai junto para o outro computador e o celular. Dê nomes curtos aos arquivos, porque o nome aparece no canto do banner. Ponha a pasta em `BANNER` (por exemplo, `"Painel/banners"`). Diga à pessoa que, para mudar as imagens depois, basta pôr ou tirar arquivos dessa pasta.
+6. **Tema**, se combinado: peça para a pessoa instalar pela tela os temas combinados (Configurações → Aparência → Temas → Gerenciar) e escolher o Minimal. Para o preto platinado, copie `modelos/snippets/painel-platina.css` para `.obsidian/snippets` e peça para ela ligar o fragmento em Configurações → Aparência → Fragmentos CSS (pela tela, não pelo `appearance.json`). Ponha em `TEMAS` os nomes como aparecem na lista de temas: o que não estiver instalado fica fora do botão, e, sem nenhum instalado, o botão não aparece.
 
 ## Fase 4. Testar sem ver o pessoal
 1. Crie uma nota de teste, na mesma pasta do código, com as mesmas `cssclasses` da Home e `await dv.view("<pasta>/home", { semPrivado: true })`. Ela desenha a Home sem ler as `PASTAS_PRIVADAS`.
