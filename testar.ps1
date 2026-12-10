@@ -136,6 +136,14 @@ try {
     $pc = @{}; foreach ($x in $D.pendentes) { $pc[$x.texto] = "$($x.conversa)" }
     Exigir ($pc['Decidir a cor'] -like '*local_dona' -and $pc['Testar no celular'] -like '*local_outra' -and $pc['Revisar o texto'] -like '*local_filha' -and $pc.ContainsKey('So de la') -and -not $pc['So de la']) "D: cada pendente deveria abrir a conversa dele: $($D.pendentes | ConvertTo-Json -Compress)"
     Exigir ($D.ficha -match 'Decidir a cor\s*💬' -and $D.ficha -notmatch 'So de la\s*💬') "D: a ficha deveria trazer o 💬 ao lado do pendente que tem conversa nesta maquina: $($D.ficha)"
+
+    # o painel se redesenha com o mouse parado no cartao (a Home troca o desenho de uma vez, a cada nota que muda): a ficha
+    # segue no cartao igual do desenho novo; se debaixo do mouse ficou outro cartao, ela nao abre. Em 10/12/2026 ela
+    # desistia: ficava o texto do cartao anterior com a cor do novo, ou nao abria.
+    $rd = { param([string] $como) node (Join-Path $PSScriptRoot 'teste\obsidian-falso.js') (Join-Path $t 'cofre') TESTE --todos --redesenho "Projeto D$como" | Out-String | ConvertFrom-Json | Where-Object projeto -EQ 'Projeto D' }
+    $r1 = & $rd ''; $r2 = & $rd '|outro'
+    Exigir ($r1.redesenho -eq 'segue' -and $r1.ficha -match 'Decidir a cor') "D: com o painel redesenhado por baixo do mouse, a ficha deveria abrir no cartao igual do desenho novo (veio: $($r1.redesenho))"
+    Exigir ($r2.redesenho -eq 'desistiu') "D: se debaixo do mouse ficou outro cartao, a ficha nao deveria abrir (veio: $($r2.redesenho))"
 } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 
 # 5. Esta pasta e copiada para um repositorio publico: nada de nome da empresa nem das maquinas do dono, no texto ou no
@@ -160,4 +168,4 @@ $achou = foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File)
 }
 Exigir (-not $achou) "a pasta da skill e publica e cita nome privado:`n$($achou -join "`n")"
 
-Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele e a pasta nao cita nome privado.'
+Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele, a ficha segue depois de um redesenho e a pasta nao cita nome privado.'

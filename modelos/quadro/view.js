@@ -209,6 +209,10 @@ if (!ficha.ouvindo) {
   doc.addEventListener("keydown", e => { if (e.key === "Escape") ficha.fechar(); });
   doc.addEventListener("pointerdown", e => { if (!ficha.el.contains(e.target) && !ficha.dono?.contains(e.target)) ficha.fechar(); }, true);
 }
+if (!ficha.ouvindoMouse) { // onde o mouse esta: depois de um redesenho, diz qual cartao ficou debaixo dele (ver ficha.abrir)
+  ficha.ouvindoMouse = true;
+  doc.addEventListener("pointermove", e => { ficha.x = e.clientX; ficha.y = e.clientY; }, { capture: true, passive: true });
+}
 const ler = async r => { if (r.texto == null) { const f = app.vault.getAbstractFileByPath(r.path); r.texto = f ? await app.vault.cachedRead(f) : ""; } return r.texto; };
 // ---- os pendentes de um registro, cada um com a conversa dele (o 💬 ao lado): a que o escreveu primeiro, isto e, a do
 // registro mais velho da sequencia em que o mesmo texto aparece; ou a escrita num registro dessa sequencia ("pendente_de:",
@@ -572,9 +576,18 @@ const montar = async (c, caixa) => {
 ficha.abrir = async (c, cartao) => {
   ficha.dono = cartao;
   const caixa = doc.createElement("div"); caixa.className = "qg-f-caixa";
-  caixa.style.setProperty("--qg-cor", cor(c.area)); ficha.el.style.setProperty("--qg-cor", cor(c.area));
+  caixa.style.setProperty("--qg-cor", cor(c.area));
   try { await montar(c, caixa); } catch (e) { caixa.replaceChildren(); caixa.createDiv({ cls: "qg-f-vazio", text: `A ficha não abriu: ${e.message}` }); }
-  if (ficha.dono !== cartao || !cartao.isConnected) return; // o mouse saiu, ou o painel se redesenhou
+  if (ficha.dono !== cartao) return; // o mouse saiu, ou foi para outro cartao
+  if (!cartao.isConnected) {
+    // o painel se redesenhou por baixo do mouse (a cada nota que muda no cofre; a Home e o painel do dia trocam o desenho
+    // de uma vez, sem piscar, e ninguem ve): a ficha segue no cartao igual do desenho novo, se o mouse continua nele.
+    // Antes ela desistia aqui, ja com a cor trocada: ficava o texto do cartao anterior com a cor do novo, ou nao abria.
+    const novo = doc.elementFromPoint?.(ficha.x ?? -1, ficha.y ?? -1)?.closest?.(".qg-card");
+    if (!novo || novo.getAttribute("data-qg") !== cartao.getAttribute("data-qg")) return;
+    ficha.dono = cartao = novo;
+  }
+  ficha.el.style.setProperty("--qg-cor", cor(c.area)); // so com o conteudo pronto: a ficha que nao abre nao pinta a anterior
   ficha.el.replaceChildren(caixa);
   ficha.el.classList.add("qg-ficha-aberta");
   // ao lado do cartao, onde couber; senao, embaixo
@@ -627,12 +640,12 @@ const desenharQuadro = () => {
       const grade = sec.createDiv({ cls: "qg-grade" });
       for (const c of itensSec) {
         // sem a classe internal-link: o preview do Obsidian nao abre, e quem abre o registro e o clique daqui
-        const a = grade.createEl("a", { cls: "qg-card", href: "#", attr: { "aria-label": `${c.projeto}: abrir o último registro` } });
+        const a = grade.createEl("a", { cls: "qg-card", href: "#", attr: { "aria-label": `${c.projeto}: abrir o último registro`, "data-qg": `${c.area}|${c.projeto}` } });
         a.style.setProperty("--qg-cor", cor(c.area));
         a.onclick = e => abrir(c.link, e);
         a.addEventListener("auxclick", e => { if (e.button === 1) abrir(c.link, e); });
         if (c.registros.length && !app.isMobile) {
-          a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") agendar(c, a); });
+          a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { ficha.x = e.clientX; ficha.y = e.clientY; agendar(c, a); } });
           a.addEventListener("pointerleave", () => ficha.sair());
           a.addEventListener("focus", () => { if (a.matches(":focus-visible")) agendar(c, a); });
           a.addEventListener("blur", () => ficha.sair());

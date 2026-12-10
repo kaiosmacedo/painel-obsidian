@@ -87,7 +87,8 @@ class El {
   constructor(tag, doc) { this.tag = tag; this.doc = doc; this.children = []; this.attrs = {}; this.cls = ""; this.txt = ""; this.ouvintes = {}; this.style = { setProperty() { } }; this.parent = null; }
   get className() { return this.cls; } set className(v) { this.cls = v; }
   get classList() { const el = this; return { add: c => { if (!el.cls.split(" ").includes(c)) el.cls = `${el.cls} ${c}`.trim(); }, remove: c => { el.cls = el.cls.split(" ").filter(x => x !== c).join(" "); }, contains: c => el.cls.split(" ").includes(c) }; }
-  get isConnected() { return true; } get ownerDocument() { return this.doc; } get offsetHeight() { return 0; }
+  get isConnected() { return !this.solto; } get ownerDocument() { return this.doc; } get offsetHeight() { return 0; }
+  closest(sel) { const c = sel.replace(/^\./, ""); for (let x = this; x; x = x.parent) if (x.cls.split(" ").includes(c)) return x; return null; }
   createEl(tag, o = {}) { const e = new El(tag, this.doc); if (o.cls) e.cls = o.cls; if (o.text != null) e.txt = String(o.text); if (o.href != null) e.attrs.href = o.href; Object.assign(e.attrs, o.attr ?? {}); return this.appendChild(e); }
   createDiv(o) { return this.createEl("div", typeof o === "string" ? { cls: o } : o); }
   createSpan(o) { return this.createEl("span", typeof o === "string" ? { cls: o } : o); }
@@ -111,7 +112,7 @@ class El {
   }
 }
 const janela = { addEventListener() { }, innerWidth: 1400, innerHeight: 900 };
-const doc = { defaultView: janela, addEventListener() { }, createElement: tag => new El(tag, doc) };
+const doc = { defaultView: janela, addEventListener() { }, createElement: tag => new El(tag, doc), elementFromPoint: () => doc.sobOMouse ?? null };
 doc.body = new El("body", doc);
 const container = new El("div", doc);
 
@@ -151,11 +152,20 @@ const exigir = m => {
     const t0 = Date.now(), cps = await input.checkpointsDe(c), ms = Date.now() - t0;
     // a ficha de verdade: o mouse para no cartao, e ela abre 350 ms depois
     // ficha: como abre; fichaToda: depois de clicar em cada "ver todos"
-    let ficha = "", fichaToda = "", fichaHtml = "";
+    let ficha = "", fichaToda = "", fichaHtml = "", novo = null, redesenho;
     // o mesmo projeto pode ter cartao em dois quadros: o cartao certo e o da area
     const el = cards.find(e => e.attrs["aria-label"] === `${c.projeto}: abrir o último registro` && e.todos(x => x.cls.split(" ").includes("qg-area"))[0]?.texto === c.area);
     if (el && c.registros.length) {
-      el.disparar("pointerenter", { pointerType: "mouse" });
+      el.disparar("pointerenter", { pointerType: "mouse", clientX: 5, clientY: 5 });
+      // --redesenho "<projeto>" (ou "<projeto>|outro"): o painel se redesenha com o mouse parado no cartao, como a Home que
+      // troca o desenho de uma vez: o cartao antigo sai da tela, e debaixo do mouse fica o cartao igual do desenho novo
+      // (com "|outro", o de outro projeto)
+      const redes = args.includes("--redesenho") ? args[args.indexOf("--redesenho") + 1] : "";
+      if (redes.split("|")[0] === c.projeto) {
+        el.solto = true;
+        novo = new El("a", doc); novo.cls = "qg-card"; novo.attrs["data-qg"] = redes.endsWith("|outro") ? "outra|coisa" : el.attrs["data-qg"];
+        doc.sobOMouse = novo;
+      }
       await new Promise(r => setTimeout(r, 400));
       for (let i = 0; i < 50 && !janela.qgFicha?.el?.cls.includes("qg-ficha-aberta"); i++) await new Promise(r => setTimeout(r, 20));
       const f = janela.qgFicha?.el;
@@ -163,12 +173,13 @@ const exigir = m => {
       if (args.includes("--html")) fichaHtml = f?.html ?? "";
       for (const m of f?.todos(e => e.cls.split(" ").includes("qg-f-mais")) ?? []) m.onclick?.({ preventDefault() { }, stopPropagation() { } });
       fichaToda = f?.texto ?? "";
+      if (novo) { redesenho = f?.cls.includes("qg-ficha-aberta") && janela.qgFicha.dono === novo ? "segue" : "desistiu"; el.solto = false; doc.sobOMouse = null; }
       janela.qgFicha?.fechar();
     }
     saida.push({ area: c.area, coluna: c.coluna, projeto: c.projeto, visivel: !!el, marca: c.checkpoint, registros: c.registros.length, ms, fichaHtml,
       checkpoints: cps.map(cp => ({ titulo: cp.titulo, quando: cp.quando, maquina: cp.maquina ?? "", porNome: cp.porNome,
         arquivos: cp.arquivos.map(a => ({ nome: a.nome, onde: a.onde, alvo: a.alvo, tamanho: a.tamanho ?? null, falta: !!a.falta, rotulo: a.rotulo ?? "" })) })),
-      ficha, fichaToda,
+      ficha, fichaToda, redesenho,
       pendentes: c.registros.length ? (await input.pendentesDe(c.registros, c.registros[0])).map(p => ({ texto: p.texto, conversa: p.conversa ?? null })) : [] });
   }
   process.stdout.write(JSON.stringify(saida, null, 1));
