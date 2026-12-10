@@ -247,8 +247,19 @@ for (const c of esperando) {
   l1.createSpan({ cls: "dia-area", text: c.area });
   l1.createSpan({ cls: "dia-proj", text: c.projeto });
   l1.createSpan({ cls: "dia-idade" + (c.parado ? " parado" : ""), text: idade(c) });
-  const pend = await pendenteDe(c.link);
-  item.createDiv({ cls: "dia-pend", text: pend ? `Pendente: ${pend}` : c.resumo });
+  // cada pendente com a conversa dele (o quadro descobre qual): aqui o 💬 so vai ao lado do que e de outra conversa; os
+  // demais sao da conversa do cartao, que ja tem o balao na linha de cima
+  let pends = [];
+  try {
+    if (q.pendentesDe && c.registros?.length) pends = (await q.pendentesDe(c.registros, c.registros.find(r => r.nome === c.link) ?? c.registros[0])).filter(i => !i.feito);
+  } catch { /* quadro antigo ou registro que nao abriu: so o texto, como antes */ }
+  if (pends.length) {
+    const dp = item.createDiv({ cls: "dia-pend", text: "Pendente: " });
+    pends.forEach((p, n) => { dp.createSpan({ text: (n ? " · " : "") + p.texto }); if (p.conversa && p.conversa !== c.conversa && MAQUINA) bolha(dp, p.conversa); });
+  } else {
+    const pend = await pendenteDe(c.link);
+    item.createDiv({ cls: "dia-pend", text: pend ? `Pendente: ${pend}` : c.resumo });
+  }
   if (c.conversa && MAQUINA) bolha(l1, c.conversa); // o link da conversa só abre no computador
 }
 if (!esperando.length) caixaE.createDiv({ cls: "dia-vazio", text: "Nada esperando você." });

@@ -3,6 +3,7 @@
 // Depois de rodar, input.cartoes tem os cartoes lidos, input.cor(area) a cor de cada area, input.itens(texto, rotulo)
 // le um campo de um registro e input.conversaDe(registro) da o link da conversa, ou null (o painel do dia usa os quatro).
 // input.checkpointsDe(cartao) devolve (promessa) os checkpoints do projeto, do mais novo ao mais velho, como a ficha mostra.
+// input.pendentesDe(registros, registro) devolve (promessa) os pendentes desse registro, cada um com a conversa dele.
 // Clique no cartao: abre o ultimo registro do projeto. Clique numa area: so os cartoes dela (outro clique volta a todas;
 // com Ctrl ou o botao do meio, abre o quadro dela). input.aoFiltrar(area ou null) avisa a Home, que filtra o calendario.
 // Mouse parado no cartao: a ficha do projeto, montada de todos os registros dele (no lugar do preview do Obsidian).
@@ -90,7 +91,8 @@ if (PASTA_REGISTROS) for (const p of dv.pages(`"${PASTA_REGISTROS}"`)) {
   porProjeto.get(k).push({ nome: p.file.name, path: p.file.path, quando: q.chave, curto: q.curto, maquina: String(p.maquina ?? q.maquina).toUpperCase(), area: String(p.area ?? ""),
     conversa: p.conversa ? String(p.conversa) : "", dona: p.dona ? String(p.dona) : "",
     nomeConversa: String(p.conversa_nome ?? ""), nomeDona: String(p.dona_nome ?? ""),
-    continuaDe: lista(p.continua_de).map(String), nadaAntes: String(p.nada_antes ?? ""), artefatos: artefatosDe(p.artefatos) });
+    continuaDe: lista(p.continua_de).map(String), nadaAntes: String(p.nada_antes ?? ""), artefatos: artefatosDe(p.artefatos),
+    pendenteDe: artefatosDe(p.pendente_de) }); // "conversa | pendente", no formato dos artefatos: rotulo = a conversa, alvo = o texto
 }
 for (const l of porProjeto.values()) l.sort((a, b) => b.nome.localeCompare(a.nome));
 
@@ -149,9 +151,9 @@ const abrir = (alvo, e) => {
   } else if (/^[a-z][a-z0-9+.-]*:/i.test(alvo)) window.open(alvo);
   else { ficha.fechar(); app.workspace.openLinkText(alvo.replace(/\.md$/, ""), ORIGEM, novo); }
 };
-const ligar = (pai, texto, alvo, maquina, cls = "qg-f-link") => {
+const ligar = (pai, texto, alvo, maquina, cls = "qg-f-link", dica) => {
   if (!podeAbrir(alvo, maquina)) return pai.createSpan({ cls: `qg-f-fora ${cls}`, text: texto, attr: { "aria-label": `Só abre no ${maquina}` } });
-  const a = pai.createEl("a", { cls, text: texto, href: "#" });
+  const a = pai.createEl("a", { cls, text: texto, href: "#", attr: dica ? { "aria-label": dica } : {} });
   a.onclick = e => abrir(alvo, e);
   a.addEventListener("auxclick", e => { if (e.button === 1) abrir(alvo, e); });
   return a;
@@ -208,6 +210,27 @@ if (!ficha.ouvindo) {
   doc.addEventListener("pointerdown", e => { if (!ficha.el.contains(e.target) && !ficha.dono?.contains(e.target)) ficha.fechar(); }, true);
 }
 const ler = async r => { if (r.texto == null) { const f = app.vault.getAbstractFileByPath(r.path); r.texto = f ? await app.vault.cachedRead(f) : ""; } return r.texto; };
+// ---- os pendentes de um registro, cada um com a conversa dele (o 💬 ao lado): a que o escreveu primeiro, isto e, a do
+// registro mais velho da sequencia em que o mesmo texto aparece; ou a escrita num registro dessa sequencia ("pendente_de:",
+// quando o pendente e de outra conversa). So abre na maquina que gravou; sem conversa, vale o 💬 do cartao.
+// regs: os registros do projeto, do mais novo ao mais velho; ult: o que fala pelo cartao. O painel do dia usa o mesmo.
+const pendentesDe = opcoes.pendentesDe = async (regs, ult) => {
+  const pend = itens(await ler(ult), "Pendente"), deLa = regs.slice(Math.max(0, regs.indexOf(ult)));
+  const nomeDe = id => regs.find(r => r.conversa === id && r.nomeConversa)?.nomeConversa ?? regs.find(r => r.dona === id && r.nomeDona)?.nomeDona ?? "";
+  for (const p of pend.filter(i => !i.feito)) {
+    let de = null;
+    for (const r of deLa) {
+      if (r !== ult && !itens(await ler(r), "Pendente").some(i => !i.feito && i.texto === p.texto)) break;
+      // o pendente unico fica na linha do rotulo e sai uma frase por item: a frase esta dentro do texto escrito ao lado
+      const escrita = r.pendenteDe.find(x => x.alvo === p.texto || x.alvo.includes(p.texto))?.rotulo;
+      de = { conversa: escrita ?? r.conversa, maquina: r.maquina, quando: r.quando };
+      if (escrita) break;
+    }
+    p.conversa = de?.conversa ? conversaDe(de) : null;
+    if (p.conversa) p.dica = "Abrir a conversa deste pendente" + (nomeDe(de.conversa) ? `: ${nomeDe(de.conversa)}` : "");
+  }
+  return pend;
+};
 const tituloDe = r => app.metadataCache.getCache(r.path)?.headings?.[0]?.heading ?? r.texto?.match(/^# (.+)$/m)?.[1] ?? r.nome;
 const ICONES = [[/\.(mp4|mov|webm|mkv|avi)$/i, "🎬", "Vídeo"], [/\.pdf$/i, "📄", "PDF"], [/\.(m4a|mp3|wav|ogg|opus|aac)$/i, "🔊", "Áudio"], [/\.md$/i, "📝", "Nota"]];
 const tipoDe = alvo => {
@@ -429,7 +452,11 @@ const montar = async (c, caixa) => {
   };
   const listar = (pai, its, maquina) => {
     const ul = pai.createEl("ul", { cls: "qg-f-lista" });
-    for (const it of its) inline(ul.createEl("li", { cls: (it.nivel ? "qg-f-n1 " : "") + (it.feito ? "qg-f-ok" : "") }), it.texto, maquina);
+    for (const it of its) {
+      const li = ul.createEl("li", { cls: (it.nivel ? "qg-f-n1 " : "") + (it.feito ? "qg-f-ok" : "") });
+      inline(li, it.texto, maquina);
+      if (it.conversa) ligar(li, "💬", it.conversa, MAQUINA, "qg-f-link qg-f-conversa", it.dica); // so os pendentes trazem
+    }
   };
   const vazio = (pai, texto) => pai.createDiv({ cls: "qg-f-vazio", text: texto });
   const quando = r => r.curto + (r.maquina !== MAQUINA ? ` · ${r.maquina}` : "");
@@ -453,7 +480,7 @@ const montar = async (c, caixa) => {
   }
 
   // 2. o que depende do dono (fora do "Esperando você", o que falta): o pendente do ultimo registro
-  const pend = itens(ult.texto, "Pendente");
+  const pend = await pendentesDe(regs, ult);
   const s2 = sec(c.coluna === "Esperando você" && !fora ? "Depende de você" : "Falta");
   if (pend.length) listar(s2, pend, ult.maquina); else vazio(s2, "Nada pendente no último registro.");
 

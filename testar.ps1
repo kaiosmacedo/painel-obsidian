@@ -123,6 +123,19 @@ try {
     Exigir ((@(& $filtro 'Outra') -join ',') -eq 'Outra') 'o clique na etiqueta Outra deveria deixar so os cartoes dela'
     Exigir ((@(& $filtro 'Outra', 'Outra') -join ',') -eq 'Area,Outra') 'o segundo clique na mesma etiqueta deveria voltar a todas as areas'
     Exigir ((@(& $filtro 'Outra', 'Area') -join ',') -eq 'Area') 'o clique em outra etiqueta deveria trocar o filtro'
+
+    # o 💬 de cada pendente: a conversa que o escreveu primeiro (o registro mais velho da sequencia com o mesmo texto), a
+    # escrita ao lado (pendente_de:) e nenhuma quando quem escreveu foi outra maquina
+    Gravar 'cofre\Central\Quadros\Area.md' "---`nkanban-plugin: board`n---`n`n## Esperando você`n`n- [ ] **Projeto D** · resumo D [[2026-12-04 1000 OUTRA Projeto D]]`n" | Out-Null
+    $pd = "- **Pendente:**`n    - [ ] Decidir a cor`n    - [ ] Testar no celular`n"
+    & $reg '2026-12-01 1000 TESTE Projeto D' TESTE 'Projeto D' "conversa: local_dona`n" $pd
+    & $reg '2026-12-02 1000 TESTE Projeto D' TESTE 'Projeto D' "conversa: local_filha`ndona: local_dona`npendente_de:`n  - 'local_outra | Testar no celular'`n" ($pd + "    - [ ] Revisar o texto")
+    & $reg '2026-12-03 1000 TESTE Projeto D' TESTE 'Projeto D' "conversa: local_dona`n" ($pd + "    - [ ] Revisar o texto`n    - [x] Ja feito")
+    & $reg '2026-12-04 1000 OUTRA Projeto D' OUTRA 'Projeto D' "conversa: local_longe`n" ($pd + "    - [ ] Revisar o texto`n    - [ ] So de la")
+    $D = node (Join-Path $PSScriptRoot 'teste\obsidian-falso.js') (Join-Path $t 'cofre') TESTE --todos | Out-String | ConvertFrom-Json | Where-Object projeto -EQ 'Projeto D'
+    $pc = @{}; foreach ($x in $D.pendentes) { $pc[$x.texto] = "$($x.conversa)" }
+    Exigir ($pc['Decidir a cor'] -like '*local_dona' -and $pc['Testar no celular'] -like '*local_outra' -and $pc['Revisar o texto'] -like '*local_filha' -and $pc.ContainsKey('So de la') -and -not $pc['So de la']) "D: cada pendente deveria abrir a conversa dele: $($D.pendentes | ConvertTo-Json -Compress)"
+    Exigir ($D.ficha -match 'Decidir a cor\s*💬' -and $D.ficha -notmatch 'So de la\s*💬') "D: a ficha deveria trazer o 💬 ao lado do pendente que tem conversa nesta maquina: $($D.ficha)"
 } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 
 # 5. Esta pasta e copiada para um repositorio publico: nada de nome da empresa nem das maquinas do dono, no texto ou no
@@ -147,4 +160,4 @@ $achou = foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File)
 }
 Exigir (-not $achou) "a pasta da skill e publica e cita nome privado:`n$($achou -join "`n")"
 
-Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints, a etiqueta da area filtra e a pasta nao cita nome privado.'
+Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele e a pasta nao cita nome privado.'

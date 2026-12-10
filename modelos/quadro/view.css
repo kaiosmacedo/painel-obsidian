@@ -54,6 +54,7 @@
 .qg-f-cab { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.85em; }
 .qg-f-estado { padding:0 9px; border-radius:999px; background:color-mix(in srgb, var(--qg-cor) 16%, transparent); color:color-mix(in srgb, var(--qg-cor) 65%, var(--text-normal)); }
 .qg-f-cab .qg-f-conversa { margin-left:auto; }
+.qg-f-lista .qg-f-conversa { margin-left:6px; }
 .qg-f-proj { font-weight:700; font-size:1.2em; line-height:1.25; margin-top:6px; }
 .qg-f-titulo { color:var(--text-muted); margin-top:2px; }
 .qg-f-sec { margin-top:12px; }

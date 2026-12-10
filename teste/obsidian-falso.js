@@ -168,7 +168,8 @@ const exigir = m => {
     saida.push({ area: c.area, coluna: c.coluna, projeto: c.projeto, visivel: !!el, marca: c.checkpoint, registros: c.registros.length, ms, fichaHtml,
       checkpoints: cps.map(cp => ({ titulo: cp.titulo, quando: cp.quando, maquina: cp.maquina ?? "", porNome: cp.porNome,
         arquivos: cp.arquivos.map(a => ({ nome: a.nome, onde: a.onde, alvo: a.alvo, tamanho: a.tamanho ?? null, falta: !!a.falta, rotulo: a.rotulo ?? "" })) })),
-      ficha, fichaToda });
+      ficha, fichaToda,
+      pendentes: c.registros.length ? (await input.pendentesDe(c.registros, c.registros[0])).map(p => ({ texto: p.texto, conversa: p.conversa ?? null })) : [] });
   }
   process.stdout.write(JSON.stringify(saida, null, 1));
 })().catch(e => { console.error(e.stack); process.exit(1); });
