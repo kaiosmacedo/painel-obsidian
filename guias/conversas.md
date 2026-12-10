@@ -6,8 +6,10 @@ Só com o kit de trabalho (Central com quadros e registros) e o app Claude no co
 - O app Claude abre uma conversa pelo link `claude://claude.ai/epitaxy/<id>`, em que `<id>` é `local_...`. É o mesmo link que a ferramenta `get_session` devolve no campo `link`.
 - Nas conversas do app, o id está na variável de ambiente `CLAUDE_CODE_HOST_SESSION_ID`.
 - O `registrar.ps1` do kit (desde a 0.5.1) lê essa variável e grava no registro a propriedade `conversa: local_...` e, logo abaixo do título, a linha `- **Conversa:** [abrir no Claude, no MAQUINA](claude://...)`. Fica no alto porque é o que aparece no preview do registro (no quadro Kanban de cada área, que continua com o preview do Obsidian).
-- O `quadro/view.js` mostra o 💬 no cartão pela conversa mais recente entre os registros do projeto, quando a `maquina` desse registro é o computador onde o Obsidian está aberto. A conversa só existe na máquina que gravou o registro; em outra, o link cairia na tela inicial do app.
-- A ficha do cartão (o mouse parado nele) lista as conversas do projeto: a atual, com link, e as anteriores, pelo título do último registro de cada uma, com as datas e a máquina.
+- O registro pode trazer também `dona: local_...`, a conversa que toca a frente, quando ela não é quem gravou: o `-Toque` (outra conversa só mexeu numa parte) e o `-Dona` (a frente passou adiante) do `registrar.ps1`. Os nomes das conversas no app vão em `conversa_nome:` e `dona_nome:`.
+- O `quadro/view.js` mostra o 💬 no cartão pela conversa dona do registro mais recente do projeto (a `dona:`; sem ela, a `conversa:`), quando a `maquina` desse registro é o computador onde o Obsidian está aberto. A conversa só existe na máquina que gravou o registro; em outra, o link cairia na tela inicial do app.
+- A ficha do cartão (o mouse parado nele) lista as conversas do projeto: primeiro a que toca a frente ("Toca a frente"), depois as outras, com link, as datas ("tocou em", para quem só deu toques) e a máquina. O nome é o da conversa no app; nos registros de antes, o título do último registro dela.
+- Embaixo do título, a ficha mostra de onde a frente vem: "Continua de", com o link do último registro de cada frente de antes (a propriedade `continua_de:`), ou "Nada antes", com o que foi procurado (`nada_antes:`).
 
 ## Depois de uma troca de conta do Claude
 A lista de conversas é da conta. Na conta nova, o link de uma conversa antiga cai na tela inicial do app.

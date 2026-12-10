@@ -48,10 +48,13 @@ const quandoDe = nome => { const m = String(nome ?? "").match(/^(\d{4})-(\d\d)-(
 const contaAntiga = (maquina, chave) => { const t = trocas[String(maquina ?? "").toUpperCase()]; return !!t && !!chave && chave < t; };
 const urlConversa = id => `claude://claude.ai/epitaxy/${id}`;
 // a pagina de um registro (dv.page) ou um registro lido aqui: o link do 💬, ou null
+// O 💬 abre a conversa dona, a que toca a frente ("dona:" no registro); sem ela, quem registrou. Assim, o toque de
+// outra conversa (o resumo da manha, quem cumpriu um pendente) nao muda para onde o cartao abre.
 const conversaDe = opcoes.conversaDe = r => {
-  if (!r?.conversa || !MAQUINA || String(r.maquina).toUpperCase() !== MAQUINA) return null;
+  const id = r?.dona || r?.conversa;
+  if (!id || !MAQUINA || String(r.maquina).toUpperCase() !== MAQUINA) return null;
   if (contaAntiga(r.maquina, r.quando ?? quandoDe(r.file?.name)?.chave)) return null;
-  return urlConversa(r.conversa);
+  return urlConversa(String(id));
 };
 
 // ---- um campo do registro: "- **Rotulo:** texto" (antes da 0.18.0 do kit, um paragrafo: aqui vira uma frase por item)
@@ -85,7 +88,9 @@ if (PASTA_REGISTROS) for (const p of dv.pages(`"${PASTA_REGISTROS}"`)) {
   const k = String(p.projeto); // so o nome: a frente que passou para outra maquina (outro quadro) segue com um historico so
   if (!porProjeto.has(k)) porProjeto.set(k, []);
   porProjeto.get(k).push({ nome: p.file.name, path: p.file.path, quando: q.chave, curto: q.curto, maquina: String(p.maquina ?? q.maquina).toUpperCase(), area: String(p.area ?? ""),
-    conversa: p.conversa ? String(p.conversa) : "", artefatos: artefatosDe(p.artefatos) });
+    conversa: p.conversa ? String(p.conversa) : "", dona: p.dona ? String(p.dona) : "",
+    nomeConversa: String(p.conversa_nome ?? ""), nomeDona: String(p.dona_nome ?? ""),
+    continuaDe: lista(p.continua_de).map(String), nadaAntes: String(p.nada_antes ?? ""), artefatos: artefatosDe(p.artefatos) });
 }
 for (const l of porProjeto.values()) l.sort((a, b) => b.nome.localeCompare(a.nome));
 
@@ -119,7 +124,7 @@ for (const p of quadros) for (const t of p.file.tasks) {
   const dias = d ? Math.round((hoje - new Date(d[1], d[2] - 1, d[3])) / 864e5) : null;
   const projeto = m ? m[1] : t.text;
   const registros = porProjeto.get(projeto.replace(/"/g, "'")) ?? [];
-  const comConversa = registros.find(r => r.conversa && r.maquina === MAQUINA) ?? registros.find(r => r.conversa); // a conversa mais recente do projeto que abre nesta maquina
+  const comConversa = registros.find(r => (r.dona || r.conversa) && r.maquina === MAQUINA) ?? registros.find(r => r.dona || r.conversa); // o registro mais recente do projeto com conversa que abre nesta maquina
   cartoes.push({
     area: p.file.name, coluna, dias, projeto, resumo: m?.[2] ?? "", link: reg ?? p.file.path,
     quando: d ? d[0] : "", hora: d ? `${d[4]}:${d[5]}` : "",
@@ -439,6 +444,13 @@ const montar = async (c, caixa) => {
   if (fora) cab.createSpan({ cls: "qg-f-extra", text: `segue no quadro ${ult.area}, no ${ult.maquina}` });
   caixa.createDiv({ cls: "qg-f-proj", text: c.projeto });
   caixa.createDiv({ cls: "qg-f-titulo", text: tituloDe(ult) });
+  // de onde a frente vem: "Continua de" (as frentes de antes, com o ultimo registro de cada uma) ou o que foi procurado
+  const origem = [...new Set(regs.flatMap(r => r.continuaDe))], nadaAntes = regs.map(r => r.nadaAntes).find(Boolean);
+  if (origem.length || nadaAntes) {
+    const o = caixa.createDiv({ cls: "qg-f-extra qg-f-origem" });
+    o.createSpan({ text: origem.length ? "Continua de: " : `Nada antes; procurado: ${nadaAntes}` });
+    origem.forEach((p, n) => { if (n) o.createSpan({ text: " · " }); const u = porProjeto.get(p)?.[0]; if (u) ligar(o, p, u.path, u.maquina); else o.createSpan({ text: p }); });
+  }
 
   // 2. o que depende do dono (fora do "Esperando você", o que falta): o pendente do ultimo registro
   const pend = itens(ult.texto, "Pendente");
@@ -501,23 +513,31 @@ const montar = async (c, caixa) => {
     mais.onclick = e => { e.preventDefault(); e.stopPropagation(); pintar(regs.length); mais.remove(); };
   }
 
-  // 7. conversas: a atual com link; as anteriores, o nome (o titulo do ultimo registro dela) e de onde sao
-  const convs = new Map();
-  for (const r of regs) if (r.conversa) {
-    if (!convs.has(r.conversa)) convs.set(r.conversa, { id: r.conversa, ultimo: r, primeiro: r, maquina: r.maquina });
-    convs.get(r.conversa).primeiro = r;
+  // 7. conversas: a que toca a frente (a dona) primeiro; depois as outras, com o nome de cada uma (o titulo dela no app,
+  // que o registro guarda; nos registros antigos, o titulo do ultimo registro dela) e quando registraram ou tocaram
+  const convs = new Map(), nomes = new Map();
+  for (const r of regs) {
+    if (r.conversa && r.nomeConversa && !nomes.has(r.conversa)) nomes.set(r.conversa, r.nomeConversa);
+    if (r.dona && r.nomeDona && !nomes.has(r.dona)) nomes.set(r.dona, r.nomeDona);
+    if (!r.conversa) continue;
+    if (!convs.has(r.conversa)) convs.set(r.conversa, { id: r.conversa, ultimo: r, primeiro: r, maquina: r.maquina, n: 0, toques: 0 });
+    const v = convs.get(r.conversa); v.primeiro = r; v.n++; if (r.dona && r.dona !== r.conversa) v.toques++;
   }
+  for (const r of regs) if (r.dona && !convs.has(r.dona)) convs.set(r.dona, { id: r.dona, ultimo: r, primeiro: r, maquina: r.maquina, n: 0, toques: 0 }); // recebeu a frente e ainda nao registrou
   if (convs.size) {
     const s7 = sec("Conversas");
-    const todas = [...convs.values()].sort((a, b) => (b.id === ult.conversa) - (a.id === ult.conversa)); // a "Atual" e a do registro que fala pela frente
+    const rd = [ult, ...regs].find(r => r.dona || r.conversa), donaId = rd.dona || rd.conversa; // a dona e a do registro que fala pela frente
+    const todas = [...convs.values()].sort((a, b) => (b.id === donaId) - (a.id === donaId));
     if (contaAntiga(todas[0].maquina, todas[0].ultimo.quando)) vazio(s7, "Ainda sem conversa na conta nova: o cartão ganha o 💬 no primeiro registro dela.");
     const ul7 = s7.createEl("ul", { cls: "qg-f-lista qg-f-convs" });
     todas.forEach((v, n) => {
       const antiga = contaAntiga(v.maquina, v.ultimo.quando);
       const li = ul7.createEl("li");
-      const nome = (n === 0 && !antiga ? "Atual: " : "") + tituloDe(v.ultimo);
+      const dona = v.id === donaId && !antiga;
+      const nome = (dona ? "Toca a frente: " : "") + (nomes.get(v.id) ?? tituloDe(v.ultimo));
       if (antiga) li.createSpan({ cls: "qg-f-fora", text: nome }); else ligar(li, nome, urlConversa(v.id), v.maquina);
-      const datas = v.primeiro === v.ultimo ? v.ultimo.curto.slice(0, 5) : `${v.primeiro.curto.slice(0, 5)} a ${v.ultimo.curto.slice(0, 5)}`;
+      const periodo = v.primeiro === v.ultimo ? v.ultimo.curto.slice(0, 5) : `${v.primeiro.curto.slice(0, 5)} a ${v.ultimo.curto.slice(0, 5)}`;
+      const datas = !v.n ? "recebeu a frente, ainda sem registro" : (v.toques === v.n && !dona ? "tocou em " : "") + periodo;
       li.createSpan({ cls: "qg-f-extra", text: [datas, v.maquina !== MAQUINA ? `no ${v.maquina}` : "", antiga ? "conversa da conta antiga" : ""].filter(Boolean).join(" · ") });
     });
   }
