@@ -19,9 +19,34 @@ const PASTAS_PRIVADAS = ["Diário"];                   // o teste sem o pessoal 
 const BANNER = "";                                    // uma imagem do cofre, ou uma pasta de imagens (uma por dia), atras da data e dos botoes; "" desliga
 const BANNER_FOCO = "center";                         // a parte da imagem que aparece na faixa, como no CSS: "60% 50%", "top", "right"
 const BANNER_COR = true;                              // a cor de destaque do Obsidian inteiro sai da imagem do dia
-const TEMAS = [];                                     // temas instalados para trocar no botao ao lado do nome da imagem, como ["Minimal", "Vanilla AMOLED"]; [] esconde o botao
+const TEMAS = [];                                     // temas instalados para trocar num botao (no canto do banner; sem banner, depois das ACOES), como ["Minimal", "Vanilla AMOLED", ""] ("" e o padrao do Obsidian); [] esconde o botao
 const ACOES = [["Diário de hoje", CMD_DIARIO_HOJE], ["Nova nota", "file-explorer:new-file"], ["Buscar", "switcher:open"]]; // [texto, comando ou link obsidian://]
+// O quadro e os registros moram em OUTRO cofre (um cofre do trabalho e o Central no pessoal, por exemplo): o Dataview so le o
+// cofre aberto, entao a Home le os de la pelo disco, e o clique abre la. Com ele, VIEW_QUADRO fica "", e PASTA_REGISTROS e
+// NOTA_QUADRO sao caminhos no cofre de la. null desliga.
+// { cofre: "<nome do cofre de la, como na lista de cofres>", quadros: ["Central/Quadros/<area>.md"], cores: { <area>: "#1f6feb" },
+//   conversas: "Central/Painel/conversas.json" (a troca de conta do Claude; "" sem ela) }
+const DE_OUTRO_COFRE = null;
 // ---- fim do ajuste
+
+// ---- sem piscar: o Dataview redesenha o bloco 2,5 s depois de qualquer nota do cofre mudar, e comeca apagando tudo
+// (container.innerHTML = ""): o painel ficava em branco e a pagina pulava. Do segundo desenho em diante, o bloco se
+// desenha numa div fora da tela, e a ultima linha deste arquivo troca tudo de uma vez (trocar). Nao da para trocar
+// quando o render do Dataview acaba: o dv.view nao espera uma view com await. Mexe em partes internas do Dataview
+// 0.5.68 (component.render e component.container); se uma versao nova mudar isso, o painel so volta a piscar.
+// A ultima linha deste arquivo tem de ser o dv.container.trocar?.().
+const bloco = dv.component;
+if (bloco && "container" in bloco && !bloco.semPiscar) {
+  bloco.semPiscar = true;
+  const renderDoDataview = bloco.render;
+  bloco.render = async function () {
+    const real = this.container, fora = real.ownerDocument.createElement("div");
+    fora.trocar = () => real.replaceChildren(...fora.childNodes);
+    this.container = fora; // fora da tela, o maybeRefresh do Dataview nao comeca outro desenho por cima
+    try { await renderDoDataview.call(this); } finally { this.container = real; }
+    if (!real.hasChildNodes()) fora.trocar(); // o Dataview apagou o bloco para mostrar um erro: o erro aparece
+  };
+}
 
 const semPrivado = input?.semPrivado ?? false;
 const dentro = (caminho, pastas) => pastas.some(p => p && (caminho === p || caminho.startsWith(p + "/")));
@@ -37,14 +62,78 @@ const HOJE = chave(hoje);
 const est = window.homeEstado ??= {}; // mes, dia e semana escolhidos sobrevivem quando a Home se redesenha
 const raiz = dv.container.createDiv({ cls: "home" });
 
+// ---- o Central em outro cofre (DE_OUTRO_COFRE): o caminho de la pela lista de cofres do proprio Obsidian (ou, sem ela, a
+// pasta vizinha com o nome do cofre). So no computador: no celular nao ha disco, e os cartoes e os pontos do calendario somem.
+// O registro gravado nao muda (regra do kit): a area, o projeto e a conversa de cada um ficam guardados ate fechar o Obsidian.
+let fs = null, nodePath = null; try { fs = require("fs"); nodePath = require("path"); } catch { /* celular */ }
+let MAQUINA = ""; try { MAQUINA = require("os").hostname().toUpperCase(); } catch { }
+const la = (() => {
+  if (!DE_OUTRO_COFRE?.cofre || !fs) return null;
+  const os = require("os"), nome = DE_OUTRO_COFRE.cofre;
+  const config = process.platform === "win32" ? nodePath.join(process.env.APPDATA ?? "", "obsidian")
+    : process.platform === "darwin" ? nodePath.join(os.homedir(), "Library", "Application Support", "obsidian") : nodePath.join(os.homedir(), ".config", "obsidian");
+  let raizLa = null;
+  try { raizLa = Object.values(JSON.parse(fs.readFileSync(nodePath.join(config, "obsidian.json"), "utf8")).vaults ?? {}).map(v => v.path).find(p => nodePath.basename(p) === nome) ?? null; } catch { }
+  if (!raizLa) { try { const viz = nodePath.join(nodePath.dirname(app.vault.adapter.getBasePath()), nome); if (fs.existsSync(viz)) raizLa = viz; } catch { } }
+  if (!raizLa) return null;
+  const ler = rel => { try { return fs.readFileSync(nodePath.join(raizLa, rel), "utf8"); } catch { return null; } };
+  return { raiz: raizLa, ler, url: rel => `obsidian://open?vault=${encodeURIComponent(nome)}&file=${encodeURIComponent(rel.replace(/\.md$/, ""))}` };
+})();
+// as propriedades simples ("chave: valor") do cabecalho de uma nota lida pelo disco: so o que a Home usa
+const propsDe = texto => {
+  const o = {};
+  for (const l of (String(texto ?? "").match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "").split(/\r?\n/)) {
+    const m = l.match(/^([\w-]+):[ \t]*(.*?)[ \t]*$/);
+    if (m && m[2]) o[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return o;
+};
+const areasDeLa = (DE_OUTRO_COFRE?.quadros ?? []).map(q => q.split("/").pop().replace(/\.md$/, ""));
+// a nota: no cofre daqui, o link do Obsidian (com o preview); no de la, abre la pelo obsidian://
+const abrirNota = (pai, alvo, cls, texto = "", fora = false) => {
+  if (!fora) return link(pai, alvo, cls, texto);
+  const a = pai.createEl("a", { cls, text: texto, href: la.url(alvo), attr: { "aria-label": `Abre no cofre ${DE_OUTRO_COFRE.cofre}` } });
+  a.onclick = e => { e.preventDefault(); e.stopPropagation(); window.open(la.url(alvo)); };
+  return a;
+};
+// os registros de la: { nome: { area, projeto, conversa, dona, maquina } }
+const regsDeLa = {};
+if (la && PASTA_REGISTROS) {
+  const memo = window.homeRegistrosDeLa ??= {};
+  let nomes = []; try { nomes = fs.readdirSync(nodePath.join(la.raiz, PASTA_REGISTROS)).filter(n => /^\d{4}-\d\d-\d\d \d{4} .+\.md$/.test(n)); } catch { }
+  for (const n of nomes) {
+    const k = `${la.raiz}|${n}`;
+    if (!memo[k]) { const p = propsDe(la.ler(`${PASTA_REGISTROS}/${n}`)); memo[k] = { area: p.area ?? "", projeto: p.projeto ?? "", conversa: p.conversa ?? "", dona: p.dona ?? "", maquina: (p.maquina ?? n.split(" ")[2]).toUpperCase() }; }
+    regsDeLa[n.replace(/\.md$/, "")] = memo[k];
+  }
+}
+// a troca de conta do Claude (conversas.json de la): a conversa gravada antes da troca nao abre mais
+const trocas = {};
+if (la && DE_OUTRO_COFRE.conversas) try {
+  for (const [m, h] of Object.entries(JSON.parse(la.ler(DE_OUTRO_COFRE.conversas) ?? "{}"))) { const t = String(h?.troca ?? h).trim().replace("T", " ").slice(0, 16); if (/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)) trocas[m.toUpperCase()] = t; }
+} catch { }
+const conversaDeLa = nome => {
+  const r = regsDeLa[nome], id = r?.dona || r?.conversa, q = nome.match(/^(\d{4}-\d\d-\d\d) (\d\d)(\d\d)/);
+  if (!id || !MAQUINA || r.maquina !== MAQUINA) return null; // so abre na maquina que gravou
+  if (trocas[MAQUINA] && q && `${q[1]} ${q[2]}:${q[3]}` < trocas[MAQUINA]) return null;
+  return `claude://claude.ai/epitaxy/${id}`;
+};
+
 // ---- o que houve em cada dia: registros do Central, reunioes e diario
 const dias = {};
 const dia = k => dias[k] ??= { registros: [], reunioes: [], diario: null };
-if (PASTA_REGISTROS) for (const p of dv.pages(`"${PASTA_REGISTROS}"`)) {
+if (la) {
+  for (const [nome, r] of Object.entries(regsDeLa)) {
+    const m = nome.match(/^(\d{4}-\d\d-\d\d) (\d\d)(\d\d)/);
+    if (areasDeLa.includes(r.area)) dia(m[1]).registros.push({ hora: `${m[2]}:${m[3]}`, area: r.area, projeto: r.projeto || nome, caminho: `${PASTA_REGISTROS}/${nome}.md`, fora: true });
+  }
+} else if (PASTA_REGISTROS && !DE_OUTRO_COFRE) for (const p of dv.pages(`"${PASTA_REGISTROS}"`)) {
   const m = p.file.name.match(/^(\d{4}-\d\d-\d\d) (\d\d)(\d\d)/);
   if (m) dia(m[1]).registros.push({ hora: `${m[2]}:${m[3]}`, area: p.area, projeto: p.projeto ?? p.file.name, caminho: p.file.path });
 }
-for (const p of dv.pages().where(p => p.type === "reuniao" && !privada(p.file.path) && !p.file.path.startsWith("Templates/"))) { // o modelo de reuniao nao conta
+// o modelo de reuniao nao conta: a pasta de modelos do Obsidian (plugin Modelos) e a "Templates"
+const MODELOS = [app.internalPlugins?.plugins?.templates?.instance?.options?.folder, "Templates"].filter(Boolean).map(p => p.replace(/\/+$/, ""));
+for (const p of dv.pages().where(p => p.type === "reuniao" && !privada(p.file.path) && !dentro(p.file.path, MODELOS))) {
   const k = p.file.name.match(/^\d{4}-\d\d-\d\d/)?.[0] ?? p.data?.toFormat?.("yyyy-MM-dd");
   if (k) dia(k).reunioes.push({ titulo: p.title ?? p.file.name, aberta: p.situacao === "aberta", caminho: p.file.path });
 }
@@ -82,14 +171,17 @@ const topo = raiz.createDiv({ cls: "home-topo" + (imagens.length ? " home-banner
 const cantos = imagens.length ? topo.createDiv({ cls: "home-banner-cantos" }) : null;
 // o tema: o botao do canto passa para o proximo de TEMAS que esta instalado; vale para o Obsidian todo, como em
 // Configuracoes > Aparencia (app.customCss e do Obsidian, sem documentacao publica: sem ele, o botao nao aparece)
+// Sem banner, o mesmo botao vem depois das ACOES.
 const css = app.customCss, instalados = Object.keys(css?.themes ?? {});
 const temas = TEMAS.filter(t => !t || !instalados.length || instalados.includes(t));
-if (cantos && temas.length && css?.setTheme) {
-  const bt = cantos.createEl("button", { cls: "home-banner-nome", attr: { "aria-label": "Próximo tema" } });
+const botaoTema = pai => {
+  if (!temas.length || !css?.setTheme) return;
+  const bt = pai.createEl("button", { cls: cantos ? "home-banner-nome" : "home-tema", attr: { "aria-label": "Próximo tema" } });
   const rotular = nome => bt.setText(`◐ ${nome || "Padrão"}  ↻`);
   bt.onclick = () => { const prox = temas[(temas.indexOf(css.theme ?? "") + 1) % temas.length]; css.setTheme(prox); rotular(prox); };
   rotular(css.theme);
-}
+};
+if (cantos) botaoTema(cantos);
 const nomeBanner = cantos ? cantos.createEl("button", { cls: "home-banner-nome" }) : null;
 const pintarBanner = () => {
   const arq = imagens[(Math.floor(hoje.getTime() / 864e5) + (est.banner ?? 0)) % imagens.length];
@@ -115,6 +207,7 @@ const acoes = topo.createDiv({ cls: "home-acoes" });
 ACOES.forEach(([texto, cmd], i) => {
   acoes.createEl("button", { text: texto, cls: i ? "" : "mod-cta" }).onclick = () => cmd.includes("://") ? window.open(cmd) : app.commands.executeCommandById(cmd);
 });
+if (!cantos) botaoTema(acoes);
 
 // ---- duas colunas: esquerda (Central, semana, Em Andamento) e direita (calendario, mexidas por ultimo)
 const colunas = raiz.createDiv({ cls: "home-duas" });
@@ -122,8 +215,60 @@ const esq = colunas.createDiv({ cls: "home-col" });
 const dir = colunas.createDiv({ cls: "home-col" });
 
 const q = { alvo: esq, estados: ESTADOS_NA_HOME, link: NOTA_QUADRO };
-if (VIEW_QUADRO) await dv.view(VIEW_QUADRO, q);
-const cor = q.cor ?? (() => "var(--text-muted)");
+if (VIEW_QUADRO && !DE_OUTRO_COFRE) await dv.view(VIEW_QUADRO, q);
+const cor = DE_OUTRO_COFRE ? (area => DE_OUTRO_COFRE.cores?.[area] ?? "var(--text-muted)") : q.cor ?? (() => "var(--text-muted)");
+
+// ---- os cartoes do quadro de outro cofre: os mesmos estados, a cor da area, a idade e o 💬; o clique abre o ultimo
+// registro la. Sem a ficha do Quadro geral (ela le o cofre inteiro de la) e sem as etiquetas das areas.
+if (DE_OUTRO_COFRE) {
+  const qd = esq.createDiv({ cls: "qg home-la" });
+  if (!la) qd.createDiv({ cls: "cal-vazio", text: `O quadro mora no cofre ${DE_OUTRO_COFRE.cofre}, que não está neste computador.` });
+  const cartoes = [];
+  if (la) for (const qp of DE_OUTRO_COFRE.quadros ?? []) {
+    const area = qp.split("/").pop().replace(/\.md$/, "");
+    let coluna = "";
+    for (const l of (la.ler(qp) ?? "").split(/\r?\n/)) {
+      const h = l.match(/^## (.+?)\s*$/);
+      if (h) { coluna = h[1]; continue; }
+      const t = l.match(/^- \[[ xX]\] (.+)$/);
+      if (!t || !ESTADOS_NA_HOME.includes(coluna)) continue;
+      // cartao do kit: **Projeto** · resumo [[AAAA-MM-DD HHmm MAQUINA Projeto]]; em outro formato, o texto inteiro
+      const m = t[1].match(/^\*\*(.+?)\*\*\s*·?\s*(.*?)\s*(?:\[\[([^\]|]+)(?:\|[^\]]*)?\]\])?\s*$/);
+      const reg = m?.[3], d = reg?.match(/^(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)/);
+      cartoes.push({ area, coluna, projeto: m ? m[1] : t[1], resumo: m?.[2] ?? "", quadro: qp, reg: reg && regsDeLa[reg] ? reg : null,
+        dias: d ? Math.round((hoje - new Date(d[1], d[2] - 1, d[3])) / 864e5) : null, hora: d ? `${d[4]}:${d[5]}` : "", quando: reg ?? "" });
+    }
+  }
+  cartoes.sort((a, b) => b.quando.localeCompare(a.quando));
+  const idade = c => c.dias === null ? "" : c.dias <= 0 ? `hoje ${c.hora}` : c.dias === 1 ? "ontem" : `há ${c.dias} dias`;
+  if (la) ESTADOS_NA_HOME.forEach((estado, i) => {
+    const doEstado = cartoes.filter(c => c.coluna === estado);
+    const sec = qd.createDiv({ cls: doEstado.length ? "" : "qg-vazia" });
+    const titulo = sec.createDiv({ cls: "qg-titulo", text: estado });
+    titulo.createSpan({ cls: "qg-conta", text: String(doEstado.length) });
+    const atalho = NOTA_QUADRO || (DE_OUTRO_COFRE.quadros?.length === 1 ? DE_OUTRO_COFRE.quadros[0] : "");
+    if (i === 0 && atalho) abrirNota(titulo, atalho, "qg-abrir", `Abrir o quadro ${NOTA_QUADRO ? "geral" : areasDeLa[0]} ↗`, true);
+    if (!doEstado.length) return;
+    const grade = sec.createDiv({ cls: "qg-grade" });
+    for (const c of doEstado) {
+      const a = abrirNota(grade, c.reg ? `${PASTA_REGISTROS}/${c.reg}.md` : c.quadro, "qg-card", "", true);
+      a.setAttr("aria-label", `${c.projeto}: abrir o último registro no cofre ${DE_OUTRO_COFRE.cofre}`);
+      a.style.setProperty("--qg-cor", cor(c.area));
+      const topoC = a.createSpan({ cls: "qg-topo" });
+      topoC.createSpan({ cls: "qg-area", text: c.area });
+      const lado = topoC.createSpan({ cls: "qg-topo-lado" });
+      const conversa = c.reg ? conversaDeLa(c.reg) : null;
+      if (conversa) {
+        const b = lado.createSpan({ cls: "qg-conversa", text: "💬", attr: { role: "link", tabindex: "0", "aria-label": "Abrir a conversa no Claude" } });
+        const abrirConversa = e => { e.preventDefault(); e.stopPropagation(); window.open(conversa); };
+        b.onclick = abrirConversa; b.onkeydown = e => { if (e.key === "Enter") abrirConversa(e); };
+      }
+      lado.createSpan({ cls: "qg-idade" + (c.dias >= 3 && estado !== "A fazer" ? " qg-parado" : ""), text: idade(c) });
+      a.createSpan({ cls: "qg-projeto", text: c.projeto });
+      if (c.resumo) a.createSpan({ cls: "qg-resumo", text: c.resumo });
+    }
+  });
+}
 
 // ---- semana: os habitos da NOTA_HABITOS, clique no dia marca ou desmarca
 const arqHabitos = NOTA_HABITOS ? app.vault.getAbstractFileByPath(NOTA_HABITOS) : null;
@@ -233,8 +378,8 @@ const desenhar = () => {
   }
   const MAX = 6, todos = [...projetos.values()];
   for (const r of est.tudo ? todos : todos.slice(0, MAX)) {
-    const titulo = app.metadataCache.getCache(r.caminho)?.headings?.[0]?.heading;
-    const item = link(painel, r.caminho, "cal-item cal-reg");
+    const titulo = r.fora ? null : app.metadataCache.getCache(r.caminho)?.headings?.[0]?.heading;
+    const item = abrirNota(painel, r.caminho, "cal-item cal-reg", "", r.fora);
     if (titulo) item.setAttr("aria-label", titulo);
     item.style.setProperty("--qg-cor", cor(r.area));
     item.createSpan({ cls: "cal-ponto" });
@@ -263,8 +408,11 @@ const lista = (pai, titulo, paginas, comPasta) => {
   }
   if (!paginas.length) caixa.createDiv({ cls: "cal-vazio", text: "Nada aqui." });
 };
-if (PASTA_EM_ANDAMENTO) lista(esq, TITULO_EM_ANDAMENTO || PASTA_EM_ANDAMENTO, dv.pages(`"${PASTA_EM_ANDAMENTO}"`).sort(p => p.file.mtime, "desc").limit(6).array());
+// a nota-mapa da pasta (o mesmo nome da pasta, como Reunioes/Reunioes.md) nao entra na lista dela
+if (PASTA_EM_ANDAMENTO) lista(esq, TITULO_EM_ANDAMENTO || PASTA_EM_ANDAMENTO, dv.pages(`"${PASTA_EM_ANDAMENTO}"`)
+  .where(p => p.file.name !== p.file.folder.split("/").pop()).sort(p => p.file.mtime, "desc").limit(6).array());
 const fora = p => dentro(p, [...FORA_DE_RECENTES, PASTA_EM_ANDAMENTO]) || [dv.current().file.path, NOTA_HABITOS].includes(p) || privada(p);
 lista(RECENTES_NA_ESQUERDA ? esq : dir, "Mexidas por último", dv.pages()
   .where(p => !fora(p.file.path))
   .sort(p => p.file.mtime, "desc").limit(6).array(), true);
+dv.container.trocar?.(); // sem piscar (ver o alto): o desenho novo entra de uma vez; no primeiro, nao ha o que trocar

@@ -27,6 +27,7 @@ Plugin desligado ou faltando: diga o nome e o caminho dos cliques (Configuraçõ
 - As colunas são as linhas `## ` do quadro. Os nomes precisam bater com `SECOES` no `quadro/view.js` (o padrão é A fazer, Em andamento, Esperando você e Feito).
 - O cartão rende melhor no formato do kit: `- [ ] **Projeto** · resumo [[registro]]`. Em outro formato, o cartão mostra o texto inteiro e o clique abre o quadro.
 - Sem quadros: dá para começar sem o quadro (`VIEW_QUADRO = ""`) ou criar um quadro por área com as quatro colunas. Com o kit, `registrar.ps1 -CriarQuadro` cria.
+- **Quadros em outro cofre:** quem tem um cofre do trabalho e o Central (ou os quadros) no cofre pessoal quer os cartões na Home do trabalho. Veja na lista de cofres do `obsidian.json` se o outro cofre está neste computador e quais quadros são do trabalho. A Home lê de lá pelo disco (`DE_OUTRO_COFRE`, em `guias/modulos.md`). Leia só os quadros combinados e os nomes dos registros; nada das pastas privadas do outro cofre.
 
 ## 4. Diário, reuniões e registros
 - **Diário:** a pasta e o formato do passo 2. Só confira que os nomes são `AAAA-MM-DD`; não abra as notas se a pasta for privada.

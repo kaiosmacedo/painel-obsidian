@@ -11,6 +11,8 @@ Ela não é um tema nem um modelo fixo. Ela lê o seu cofre, pergunta o que vale
 - **Calendário:** um ponto por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando no dia, aparece o que houve nele.
 - **Notas:** a pasta em andamento e as notas mexidas por último.
 - **Quadro geral:** as quatro colunas, com o que foi feito na última semana.
+- **Quadros em outro cofre:** se os seus quadros moram num cofre e você quer os cartões na Home de outro (o do trabalho, por exemplo), a Home lê de lá e o clique abre lá.
+- **Notas mais visuais (opcional):** o fragmento `modelos/snippets/notas-leitura.css` deixa cada nota com o resumo sem caixa, os links que você usa de verdade em cartões logo depois dele (`> [!atalhos]`) e uma divisa (`> [!ia]`) que separa embaixo o detalhe completo, para consultar e para a IA. A nota fica mais larga e sem as caixas que sobram.
 - **Acabamento:** cartões, caixas e a ficha do cartão com borda fina, brilho no alto e sombra, em qualquer tema. Testado com o tema **Minimal** e o fragmento de CSS `modelos/snippets/painel-platina.css` (preto platinado, que muda de tom com a imagem do dia, e notas comuns mais largas).
 - **Com um diário de trabalho (opcional):** cada cartão abre o registro do trabalho, e o 💬 abre a conversa do Claude que o fez, no app Claude. Com o mouse parado no cartão, abre a ficha do projeto, montada de todos os registros dele (o que depende de você, os checkpoints com o tamanho de cada vídeo, o que foi feito, onde está, o histórico e as conversas). O formato está em `guias/conversas.md` e `guias/modulos.md`.
 
@@ -54,7 +56,7 @@ Ela te guia por estas etapas:
 |---|---|
 | `SKILL.md` | O roteiro da conversa |
 | `guias/` | O diagnóstico do cofre, as partes do painel e o bloco de ajuste, as armadilhas e o link das conversas |
-| `modelos/` | O código (`quadro/` e `home/`, com `view.js` e `view.css`) e as notas `Home`, `Quadro geral` e `Hábitos` |
+| `modelos/` | O código (`quadro/`, `home/` e `dia/`, com `view.js` e `view.css`), as notas `Home`, `Quadro geral` e `Hábitos` e os fragmentos de CSS opcionais (`snippets/`) |
 
 Tudo em texto. Leia, mude, adapte: o que muda de um cofre para outro fica num bloco no alto de cada `view.js`.
 

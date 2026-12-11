@@ -114,3 +114,34 @@
 .home-nota-nome { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .home-nota-pasta { font-size:.75em; color:var(--text-faint); }
 .home-nota-quando { font-size:.75em; color:var(--text-faint); white-space:nowrap; }
+
+/* sem banner, o botao do tema vem depois das acoes, mais discreto que elas */
+.home .home-acoes button.home-tema { font-size:.8em; color:var(--text-muted); }
+
+/* DE_OUTRO_COFRE: os cartoes do quadro de outro cofre, com o acabamento do quadro (quadro/view.css), que aqui nao carrega */
+.home { --pn-borda: color-mix(in srgb, var(--text-normal) 9%, transparent);
+  --pn-fundo: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  --pn-reflexo: linear-gradient(180deg, rgba(255,255,255,.045), transparent 42%);
+  --pn-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 24px -16px rgba(0,0,0,.75); }
+.home-la .qg-titulo { display:flex; align-items:center; gap:8px; font-weight:600; margin:20px 0 8px; }
+.home-la > div:first-child .qg-titulo { margin-top:4px; }
+.home-la .qg-conta { font-size:.75em; padding:0 8px; border-radius:999px; background:var(--background-modifier-border); color:var(--text-muted); }
+.home-la .qg-vazia .qg-titulo { font-weight:normal; color:var(--text-faint); margin:14px 0 0; }
+.home-la .qg-grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
+.home-la a.qg-card { display:flex; flex-direction:column; gap:3px; padding:10px 14px 11px; border-radius:12px; color:var(--text-normal); text-decoration:none; cursor:pointer;
+  background:var(--pn-reflexo), linear-gradient(160deg, color-mix(in srgb, var(--qg-cor) 12%, var(--pn-fundo)), var(--pn-fundo) 55%);
+  border:1px solid var(--pn-borda); border-left:3px solid var(--qg-cor); box-shadow:var(--pn-sombra);
+  transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.home-la a.qg-card:hover, .home-la a.qg-card:focus-visible { transform:translateY(-2px); outline:none; border-color:color-mix(in srgb, var(--qg-cor) 45%, transparent); border-left-color:var(--qg-cor);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 16px 30px -18px color-mix(in srgb, var(--qg-cor) 75%, transparent); }
+.home-la .qg-topo { display:flex; justify-content:space-between; gap:8px; font-size:.72em; }
+.home-la .qg-area { color:var(--qg-cor); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.home-la .qg-topo-lado { display:flex; align-items:center; gap:6px; }
+.home-la .qg-conversa { cursor:pointer; opacity:.55; font-size:1.15em; line-height:1; }
+.home-la .qg-conversa:hover, .home-la .qg-conversa:focus-visible { opacity:1; }
+.home-la .qg-idade { color:var(--text-faint); white-space:nowrap; }
+.home-la .qg-idade.qg-parado { color:var(--color-orange); font-weight:600; }
+.home-la .qg-projeto { font-weight:600; line-height:1.3; margin-top:2px; }
+.home-la .qg-resumo { font-size:.85em; line-height:1.35; color:var(--text-muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.home-la a.qg-abrir { margin-left:auto; font-size:.8em; font-weight:normal; color:var(--text-muted); text-decoration:none; }
+.home-la a.qg-abrir:hover { color:var(--text-accent); }

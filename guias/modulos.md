@@ -80,9 +80,20 @@ Um texto vazio (`""`) desliga a parte.
 | `BANNER` | Uma imagem do cofre, ou uma pasta de imagens, no alto da Home, atrás da data e dos botões, escurecida nas pontas para o texto aparecer. A imagem fica **dentro do cofre** (uma cópia leve, de uns 2200 px de largura e algumas centenas de KB; a instalação cria a pasta, na fase 3), para abrir no outro computador e no celular; um caminho do disco só abriria nesta máquina. Com uma pasta, a Home troca de imagem a cada dia (na ordem dos nomes), e o nome da imagem, no canto de cima, passa para a próxima com um clique (↻). O nome do arquivo é o que aparece ali: vale dar nomes curtos. Ela substitui os plugins de banner (como o Pixel Banner), que podem ser desinstalados. `""` desliga |
 | `BANNER_FOCO` | A parte da imagem que aparece na faixa, como no `background-position` do CSS: `"center"`, `"60% 50%"`, `"top"` |
 | `BANNER_COR` | `true`: a cor de destaque do Obsidian inteiro (botões, links, o dia de hoje no calendário) sai da imagem do banner, a cor mais forte dela, ou prata quando a imagem quase não tem cor. Troca junto com a imagem. Com o tema Minimal e o fragmento de "O tema", abaixo, o fundo também puxa um fio dessa cor. A cor vale até fechar o Obsidian; ao abrir, a Home a põe de novo. `false` deixa a cor do tema |
-| `TEMAS` | Os temas instalados que o botão ◐, ao lado do nome da imagem, alterna: `["Minimal", "Vanilla AMOLED", "Cupertino"]` (`""` é o tema padrão do Obsidian). A troca vale para o Obsidian todo, como em Configurações → Aparência. `[]` esconde o botão. Usa o `app.customCss` do Obsidian, que não tem documentação pública: se ele mudar, o botão some e o resto da Home segue |
+| `TEMAS` | Os temas instalados que o botão ◐ alterna: `["Minimal", "Vanilla AMOLED", "Cupertino"]` (`""` é o tema padrão do Obsidian). Com banner, o botão fica no canto, ao lado do nome da imagem; sem banner, depois dos botões de `ACOES`. A troca vale para o Obsidian todo, como em Configurações → Aparência. `[]` esconde o botão. Usa o `app.customCss` do Obsidian, que não tem documentação pública: se ele mudar, o botão some e o resto da Home segue |
+| `DE_OUTRO_COFRE` | Quando os quadros e os registros moram em **outro cofre** (por exemplo, a Home do cofre do trabalho com os cartões do Central, que fica no cofre pessoal): `{ cofre: "<nome do outro cofre>", quadros: ["<pasta>/<área>.md"], cores: { "<área>": "#rrggbb" }, conversas: "<caminho do conversas.json>" }`. `null` (o padrão) lê o cofre aberto. Ver "O quadro em outro cofre", abaixo |
 
 Para achar o id de um comando: Configurações → Atalhos mostra o nome; o id é o do plugin mais o do comando (`file-explorer:new-file`, `switcher:open`). Na dúvida, rode `app.commands.listCommands()` no console do Obsidian.
+
+### O quadro em outro cofre
+O Dataview só enxerga o cofre aberto. Quando os quadros e os registros ficam em outro cofre do mesmo computador, a Home os lê pelo disco, com `DE_OUTRO_COFRE`:
+
+- **Onde está o outro cofre:** a Home acha o caminho pelo nome, na lista de cofres do Obsidian (`obsidian.json`, no Windows, no Mac e no Linux) ou, sem ela, na pasta vizinha com o mesmo nome. Só no computador: no celular, a parte dos cartões não aparece.
+- **No ajuste:** `VIEW_QUADRO` fica `""` (a Home desenha os cartões sozinha), e `PASTA_REGISTROS` e `NOTA_QUADRO` são caminhos **dentro do outro cofre** (`"Central/Diário de trabalho"`). `quadros` lista só os quadros que interessam a este cofre, e `cores` dá a cor de cada área.
+- **Os cartões** seguem `ESTADOS_NA_HOME`, com a contagem, a idade (laranja quando parado há `3` dias ou mais, fora de "A fazer") e o 💬 do `conversas` (o mesmo `conversas.json` do quadro). O clique abre o registro no outro cofre, por um link `obsidian://`, e o atalho "Abrir o quadro <área> ↗" abre o quadro de lá.
+- **O calendário** ganha os pontos das áreas de `quadros` e a lista do dia, que também abre no outro cofre.
+- **Não vem junto:** a ficha que abre com o mouse parado no cartão e o filtro por área, que precisam do `quadro/`. Para eles, abra a Home do outro cofre (um botão em `ACOES`).
+- **Não use link simbólico** para trazer a pasta do outro cofre: ela entraria no índice, na busca e na sincronização deste cofre, e quem abre o cofre em outro lugar veria uma pasta quebrada ou duplicada.
 
 ### O tema
 O painel funciona em qualquer tema: as caixas, os cartões e a ficha do cartão ficam um degrau acima da página (uma mistura da cor do texto com o fundo), com borda fina, um brilho no alto e sombra; a ficha leva a cor da área no canto e nos títulos, e o cartão sobe e brilha na cor da área com o mouse. O banner tem embaixo um brilho na cor de destaque, e o primeiro botão do topo é laminado (degradê da cor de destaque e um reflexo que passa de tempos em tempos). O tema testado e recomendado é o **Minimal**, com o fragmento `modelos/snippets/painel-platina.css`: no modo escuro, um preto platinado (fundo quase preto tingido pela cor de destaque e texto prateado). Com o `BANNER_COR`, o fundo, as bordas e os botões mudam junto com a imagem do dia; imagem quase sem cor deixa o fundo quase neutro. O mesmo fragmento deixa as notas comuns mais largas, em qualquer tema (1000px no Obsidian, 62rem no Minimal, até 92% da tela): sem ele, elas param em 700px ou 40rem, no meio. A Home, o Quadro geral e o diário têm a largura deles. Para instalar, copie o fragmento para `.obsidian/snippets` e ligue em Configurações → Aparência → Fragmentos CSS. Troque o tema e os fragmentos pela tela de Configurações, e não pelo `appearance.json` (ver `guias/armadilhas.md`).
@@ -114,6 +125,9 @@ O clique num dia marca ou desmarca e grava em `dias` (`AAAA-MM-DD`). Os dias que
 - Cada nota aparece pelo `title` das propriedades, quando tem; senão, pelo nome do arquivo.
 - A pasta em andamento, pelas mexidas mais recentes.
 - "Mexidas por último": todo o cofre, menos `FORA_DE_RECENTES`, a pasta em andamento, a própria Home e a nota de hábitos.
+- A nota com o mesmo nome da pasta em andamento (a nota-mapa, como `Reunioes/Reunioes.md`) não entra na lista dela.
+- As reuniões da pasta de modelos do Obsidian (a do plugin Modelos, ou `Templates`) não contam como reunião aberta nem como ◆ no calendário.
+- A Home não pisca ao se redesenhar: ela monta tudo fora da tela e troca de uma vez (a última linha do `view.js`, `dv.container.trocar?.()`, faz a troca; não a tire).
 
 ## O diário: o resumo do dia no topo da nota
 
@@ -146,3 +160,39 @@ A navegação no alto vai para ontem, para a Home, para amanhã e para o **diár
 | `CAMPO_HUMOR` | A propriedade do "Como estou" na nota do dia (`Feeling`; troque se o cofre já usa outra) |
 
 O diário costuma ser pasta privada. O `dia/` não lê nada do diário além do nome e do `Feeling` da nota aberta, e só grava o `Feeling` dela. Para testar, crie a nota `AAAA-MM-DD` numa pasta de teste fora do diário e apague depois.
+
+## As notas: humano em cima, IA embaixo (opcional)
+
+O fragmento `modelos/snippets/notas-leitura.css` cuida das notas comuns, para quem usa o cofre com uma IA: a nota abre para a pessoa, visual, e o detalhe completo fica embaixo, para consultar e para a IA ler. Tudo continua em Markdown comum, e a IA lê os links normalmente. Ofereça quando a pessoa reclamar de caixas demais, da nota estreita ou de não achar os links que usa.
+
+A nota fica nesta ordem:
+
+```markdown
+> [!summary] Em uma frase
+> O que é, para quê e o estado, em até três frases.
+
+> [!atalhos] Os módulos
+> - **[[Módulo 1|1 · Os nomes]]**
+>   *Uma linha: o que se acha ali.*
+>   [[modulo-1.mp4|▶ Vídeo 4min40]] [[modulo-1.pdf|PDF]] [[modulo-1.m4a|Áudio]]
+> - **[[Módulo 2|2 · O mapa]]**
+>   *Uma linha.*
+>   [[modulo-2.mp4|▶ Vídeo 5min]] [[modulo-2.pdf|PDF]]
+>
+> [[#Plano|Plano]] [[#Cola|Cola]] [[Projeto]]
+
+(a ficha e os pontos principais)
+
+> [!ia] Daqui para baixo, o detalhe completo: para consultar e para a IA
+
+## Plano
+...
+```
+
+- **O resumo** perde a caixa e fica com um traço da cor de destaque à esquerda.
+- **Os atalhos** (`[!atalhos]`) vêm logo depois do resumo: os links que a pessoa usa de verdade (o vídeo, o PDF, a planilha, a nota de cada parte). Cada item da lista vira um cartão, numa grade que se ajusta à largura: o negrito é o título (pode ser o link da nota), o itálico explica e os links viram botões, o primeiro aceso. Um parágrafo de links embaixo da lista vira uma fileira de botões menores, bom para as seções da própria nota.
+- **A divisa** (`[!ia]`) é uma linha fina com o texto no meio. Embaixo dela fica tudo, com os links certos; o que está nos atalhos não precisa se repetir numa tabela.
+- **Sem caixas:** a ficha (a tabela com o cabeçalho vazio, `| | |`) perde a grade e fica com o rótulo apagado; as outras tabelas perdem as linhas de lado; os blocos recolhidos (`> [!note]-`, para evidências e histórico) perdem a caixa.
+- **Mais larga:** a nota vai até 1200px (75rem no Minimal). A Home e os painéis têm a largura deles.
+- **Os modelos de nota** do cofre ganham o `[!atalhos]` e a `[!ia]`; as notas antigas, quando forem mexidas. Diga à pessoa o que muda em todas as notas na hora (as caixas, a largura) e o que só muda nas que ganharem os blocos.
+- Mostre antes o antes e o depois de uma nota de verdade: numa cópia dela, com uma `cssclasses` só dela (por exemplo, `proposta-nota`) e o fragmento valendo só para essa classe (`.proposta-nota .callout…`, `.proposta-nota table…`). Com o sim, tire a classe do fragmento, para valer em todas.

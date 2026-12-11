@@ -1,0 +1,66 @@
+/* notas-leitura: notas mais visuais, com a parte do humano em cima e a da IA embaixo (opcional, da skill painel-obsidian).
+   Copie para .obsidian/snippets e ligue em Configurações → Aparência → Fragmentos CSS. Funciona em qualquer tema.
+   Como escrever a nota: guias/modulos.md, "As notas: humano em cima, IA embaixo". Sem o fragmento, nada se perde:
+   os atalhos aparecem como uma lista numa caixa, e a divisa, como uma caixa de uma linha. */
+
+/* A nota usa mais da largura da tela: o Obsidian para em 700px, e o Minimal em 40rem. A Home e os painéis têm a largura deles. */
+body.theme-dark, body.theme-light { --file-line-width: 1200px; --line-width: 75rem; --max-width: 92%; }
+
+/* O resumo (> [!summary] Em uma frase) sem a caixa: só um traço de cor à esquerda, o rótulo pequeno e o texto um pouco maior. */
+.callout[data-callout="summary"] { background: none !important; border: none !important; border-radius: 0; padding: 2px 0 2px 16px;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--interactive-accent) 75%, transparent) !important; }
+.callout[data-callout="summary"] > .callout-title { padding: 0; font-size: .75em; text-transform: uppercase; letter-spacing: .07em; }
+.callout[data-callout="summary"] > .callout-title .callout-icon { display: none; }
+.callout[data-callout="summary"] > .callout-content { padding: 0; font-size: 1.1em; line-height: 1.55; }
+.callout[data-callout="summary"] > .callout-content > p { margin: 4px 0 0; }
+
+/* Atalhos (> [!atalhos] Título): os links que se usam de verdade, logo depois do resumo.
+   Cada item da lista vira um cartão: a primeira linha em negrito é o título, a linha em itálico explica,
+   e os links viram botões (o primeiro, o principal, aceso). Um parágrafo de links embaixo da lista vira
+   uma fileira de botões menores. */
+.callout[data-callout="atalhos"] { background: none; border: none; box-shadow: none; padding: 0; margin: 1.6em 0 1.4em; }
+.callout[data-callout="atalhos"] > .callout-title { padding: 0 0 10px; color: var(--text-normal); font-size: var(--h2-size); font-weight: 700; }
+.callout[data-callout="atalhos"] > .callout-title .callout-icon { display: none; }
+.callout[data-callout="atalhos"] > .callout-content { padding: 0; }
+.callout[data-callout="atalhos"] ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.callout[data-callout="atalhos"] li { margin: 0; padding: 12px 14px 12px; border-radius: 12px; line-height: 1.4;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 45%), color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  border: 1px solid color-mix(in srgb, var(--text-normal) 9%, transparent); }
+.callout[data-callout="atalhos"] li > .list-bullet,
+.callout[data-callout="atalhos"] li > .list-collapse-indicator,
+.callout[data-callout="atalhos"] li > br { display: none; }
+.callout[data-callout="atalhos"] li > strong { display: block; font-size: 1.02em; }
+.callout[data-callout="atalhos"] li > em { display: block; font-style: normal; font-size: .84em; color: var(--text-muted); margin-top: 3px; }
+.callout[data-callout="atalhos"] a { display: inline-block; margin: 9px 5px 0 0; padding: 2px 10px; border-radius: 999px; font-size: .82em; text-decoration: none;
+  color: var(--text-normal); background: color-mix(in srgb, var(--interactive-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--interactive-accent) 28%, transparent); }
+.callout[data-callout="atalhos"] li > a:first-of-type { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; font-weight: 600; }
+.callout[data-callout="atalhos"] a:hover { filter: brightness(1.2); }
+/* o título do cartão pode ser o link da nota: fica como título, sem botão */
+.callout[data-callout="atalhos"] li > strong a { display: inline; margin: 0; padding: 0; border: none; background: none; font-size: inherit; font-weight: inherit; color: var(--text-normal); }
+.callout[data-callout="atalhos"] li > strong a:hover { filter: none; text-decoration: underline; text-decoration-color: var(--interactive-accent); }
+.callout[data-callout="atalhos"] .callout-content > p { margin: 12px 0 0; }
+.callout[data-callout="atalhos"] .callout-content > p a { margin-top: 4px; background: none; color: var(--text-muted); }
+.callout[data-callout="atalhos"] .callout-content > p a:hover { color: var(--text-normal); filter: none; border-color: var(--interactive-accent); }
+
+/* A ficha (a tabela com cabeçalho vazio | | |) sem grade: o rótulo apagado à esquerda e uma linha fina entre os itens. */
+.markdown-rendered table:has(> thead > tr > th:first-child:empty):has(> thead > tr > th:last-child:empty) { border: none; border-collapse: collapse; width: 100%; }
+.markdown-rendered table:has(> thead > tr > th:first-child:empty):has(> thead > tr > th:last-child:empty) td { border: none !important; background: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-normal) 7%, transparent) !important; padding: 7px 18px 7px 0; vertical-align: top; }
+.markdown-rendered table:has(> thead > tr > th:first-child:empty):has(> thead > tr > th:last-child:empty) td:first-child { width: 1%; white-space: nowrap; color: var(--text-muted); }
+.markdown-rendered table:has(> thead > tr > th:first-child:empty):has(> thead > tr > th:last-child:empty) td:first-child strong { font-weight: 500; color: var(--text-muted); }
+
+/* As outras tabelas: sem as linhas de lado, só as de cima e de baixo. */
+.markdown-rendered table { border-left: none; border-right: none; }
+.markdown-rendered th, .markdown-rendered td { border-left: none !important; border-right: none !important; }
+
+/* Evidências e histórico (> [!note]-): sem a caixa, só o título que abre. */
+.callout[data-callout="note"].is-collapsible { background: none; border: none; box-shadow: none; padding: 6px 0; }
+
+/* A divisa (> [!ia] texto): daqui para baixo, o detalhe completo, para consultar e para a IA. Uma linha fina com o texto no meio. */
+.callout[data-callout="ia"] { background: none; border: none; box-shadow: none; padding: 0; margin: 2.6em 0 1em; }
+.callout[data-callout="ia"] > .callout-title { display: flex; align-items: center; gap: 14px; padding: 0;
+  font-size: .72em; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--text-faint); }
+.callout[data-callout="ia"] > .callout-title::before,
+.callout[data-callout="ia"] > .callout-title::after { content: ""; flex: 1; height: 1px; background: var(--background-modifier-border); }
+.callout[data-callout="ia"] > .callout-title .callout-icon { display: none; }
+.callout[data-callout="ia"] > .callout-title .callout-title-inner { flex: none; }

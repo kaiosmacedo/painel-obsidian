@@ -12,6 +12,8 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 ## O que a pessoa ganha
 - **Home:** a data e três botões (diário de hoje, nova nota, buscar), por cima de uma imagem de banner, se a pessoa quiser (ou de uma pasta delas, uma por dia, com a cor de destaque do Obsidian tirada da imagem e um botão para trocar o tema); os cartões "Esperando você", "Em andamento" e "A fazer"; a semana de hábitos; o calendário com um ponto colorido por área com trabalho no dia, ◆ para reunião e o número sublinhado quando o dia tem diário. Clicando num dia, aparece o que houve nele. Clicando numa área no alto (as etiquetas coloridas), a Home mostra só os cartões e o calendário dela, esconde o que não tem área (os hábitos, as listas de notas, as reuniões e o diário) e apaga as outras etiquetas: bom para mostrar a um time só o trabalho de uma área. Outro clique na mesma área volta a todas; clique em outra para trocar. Embaixo, as notas em andamento e as mexidas por último.
 - **Quadro geral:** as quatro colunas de todos os quadros, com "Feito" só da última semana. A idade de cada cartão fica laranja quando passa de 3 dias sem novidade. As etiquetas das áreas filtram como na Home.
+- **Notas mais visuais (opcional):** em cada nota, o resumo sem caixa, logo depois os links que a pessoa usa de verdade em cartões (`[!atalhos]`) e uma divisa (`[!ia]`) que separa embaixo o detalhe completo, para consultar e para a IA. A nota fica mais larga e sem as caixas e grades que sobram.
+- **Quadros em outro cofre:** a Home de um cofre (o do trabalho, por exemplo) mostra os cartões e o calendário de quadros que moram em outro cofre do mesmo computador, e o clique abre lá.
 - **Com o kit de trabalho:** o cartão abre o último registro do projeto, e o 💬 abre a conversa do Claude que fez o trabalho. Com o mouse parado no cartão, abre a ficha do projeto, montada de todos os registros dele: o que depende da pessoa, os checkpoints mais recentes (vídeo, PDF, áudio e nota, com o tamanho de cada vídeo e áudio, inclusive os de registros antigos), o que foi feito, onde está cada coisa, o histórico e as conversas.
 
 ## Como falar
@@ -31,6 +33,7 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 | `modelos/quadro/`, `modelos/home/` | O código: `view.js` e `view.css` de cada parte |
 | `modelos/notas/` | As notas `Home.md`, `Quadro geral.md` e `Hábitos.md` |
 | `modelos/snippets/painel-platina.css` | Opcional: o preto platinado para o tema Minimal (`guias/modulos.md`, "O tema") |
+| `modelos/snippets/notas-leitura.css` | Opcional: as notas comuns mais visuais, com os atalhos e a divisa (`guias/modulos.md`, "As notas: humano em cima, IA embaixo") |
 | `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo e que a ficha acha os checkpoints num cofre de teste (precisa do node). Também falha se a pasta citar o nome da máquina em que roda ou uma palavra da lista de nomes privados de quem mantém a skill |
 | `teste/obsidian-falso.js` | Roda o `quadro/` fora do Obsidian, só lendo uma pasta: os cartões, os checkpoints e o texto de cada ficha, em JSON. O `testar.ps1` usa; serve também para medir num cofre de verdade |
 
@@ -49,13 +52,14 @@ Leia `guias/cofre.md` e siga o roteiro dele: qual cofre, quais plugins estão li
 
 ## Fase 2. Escolher as partes e os nomes
 Leia `guias/modulos.md`. Mostre as partes (quadro, semana de hábitos, calendário, notas, ações do topo) e recomende o que serve para o cofre dela. Combine, uma coisa por vez:
-- a pasta dos quadros, os nomes das colunas e uma cor por área;
+- a pasta dos quadros, os nomes das colunas e uma cor por área. Se os quadros moram em outro cofre (o Central no cofre pessoal e a Home no do trabalho), combine quais quadros entram e use `DE_OUTRO_COFRE` (`guias/modulos.md`, "O quadro em outro cofre");
 - os hábitos da semana e a meta de cada um (comece com poucos: dois ou três);
 - a pasta do diário e o formato do nome (precisa dar `AAAA-MM-DD`);
 - a pasta "em andamento", se houver, e as pastas que não entram em "Mexidas por último";
 - o que a Home atual tem e vai junto (ou some);
 - o banner: se a pessoa quer uma imagem no alto da Home e de onde vêm as imagens (uma pasta de papéis de parede, fotos dela; sem nenhuma, as fotos do espaço da NASA são de domínio público). Com várias, a Home mostra uma por dia, e o nome no canto passa para a próxima;
-- o tema: o testado é o Minimal com o preto platinado. O botão de tema, no banner, alterna os que ela quiser ter à mão (dois ou três; por exemplo, Minimal, Vanilla AMOLED e Cupertino).
+- o tema: o testado é o Minimal com o preto platinado. O botão de tema alterna os que ela quiser ter à mão (dois ou três; por exemplo, Minimal, Vanilla AMOLED e Cupertino): no canto do banner ou, sem banner, depois dos botões do topo;
+- as notas comuns, se ela reclama de caixas demais, da nota estreita ou de não achar os links que usa: o fragmento `notas-leitura`, com os atalhos e a divisa nos modelos de nota dela. Mostre antes o antes e o depois de uma nota de verdade.
 
 ## Fase 3. Instalar
 Explique o que vai criar e espere o "sim". Depois:
@@ -65,6 +69,8 @@ Explique o que vai criar e espere o "sim". Depois:
 4. Confira os caminhos: cada `dv.view("X")` precisa achar `X/view.js`.
 5. **Banner**, se combinado: crie a pasta `banners` dentro da pasta do passo 2 e ponha nela **cópias leves** das imagens escolhidas (lado maior com uns 2200 px, JPEG de qualidade 85, poucas centenas de KB cada; no Windows, o `System.Drawing` do PowerShell faz isso, e no Mac, o `sips`). Os originais ficam onde estão: um caminho fora do cofre só abriria nesta máquina, e a pasta dentro do cofre vai junto para o outro computador e o celular. Dê nomes curtos aos arquivos, porque o nome aparece no canto do banner. Ponha a pasta em `BANNER` (por exemplo, `"Painel/banners"`). Diga à pessoa que, para mudar as imagens depois, basta pôr ou tirar arquivos dessa pasta.
 6. **Tema**, se combinado: peça para a pessoa instalar pela tela os temas combinados (Configurações → Aparência → Temas → Gerenciar) e escolher o Minimal. Para o preto platinado, copie `modelos/snippets/painel-platina.css` para `.obsidian/snippets` e peça para ela ligar o fragmento em Configurações → Aparência → Fragmentos CSS (pela tela, não pelo `appearance.json`). Ponha em `TEMAS` os nomes como aparecem na lista de temas: o que não estiver instalado fica fora do botão, e, sem nenhum instalado, o botão não aparece.
+
+7. **Notas**, se combinado: copie `modelos/snippets/notas-leitura.css` para `.obsidian/snippets` (num cofre que já tem um fragmento de leitura, junte num só) e peça para ela ligar pela tela. Ponha o `> [!atalhos]` logo depois do resumo e a `> [!ia]` antes do detalhe nos modelos de nota dela, e reescreva uma nota de exemplo com ela.
 
 ## Fase 4. Testar sem ver o pessoal
 1. Crie uma nota de teste, na mesma pasta do código, com as mesmas `cssclasses` da Home e `await dv.view("<pasta>/home", { semPrivado: true })`. Ela desenha a Home sem ler as `PASTAS_PRIVADAS`.
