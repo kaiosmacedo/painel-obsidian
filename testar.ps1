@@ -42,6 +42,13 @@ foreach ($n in 'Home.md', 'Diario - modelo.md', 'Quadro geral.md') {
     Exigir ($codigo[-1].Trim() -match '^await dv\.view\(') "$n`: o dv.view tem de ser a ultima linha do bloco (o que vem depois sai antes da view)"
 }
 
+# 3b. A Home e o dia nao piscam quando o Dataview redesenha: o desenho novo vai para fora da tela e entra de uma vez
+#     (teste/sem-piscar.js: a ultima linha e a troca, nenhum return no topo, e dois desenhos sem a tela ficar vazia).
+foreach ($v in 'home', 'dia') {
+    $r = (node (Join-Path $PSScriptRoot 'teste\sem-piscar.js') (Join-Path $modelos "$v\view.js") | Out-String).Trim()
+    Exigir ($r -eq 'OK') "$v/view.js pisca: $r"
+}
+
 # 4. Os checkpoints da ficha, num cofre de teste com o Obsidian falso (teste/obsidian-falso.js): os artefatos do registro,
 #    o que o registro antigo cita (nome de conjunto, nota com links, pasta do disco com subpasta, arquivo que sumiu),
 #    o nome solto, a nota com "projeto:", a pasta velha demais, a pasta larga, o disco de outra maquina, a subpasta
@@ -168,4 +175,4 @@ $achou = foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File)
 }
 Exigir (-not $achou) "a pasta da skill e publica e cita nome privado:`n$($achou -join "`n")"
 
-Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele, a ficha segue depois de um redesenho e a pasta nao cita nome privado.'
+Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a Home e o dia nao piscam, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele, a ficha segue depois de um redesenho e a pasta nao cita nome privado.'

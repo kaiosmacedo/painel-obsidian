@@ -25,6 +25,24 @@ const PASTA_DIAS = "Central/Dias"; // o Bom dia de cada máquina (bomdia.ps1 do 
 const TAREFA_DIA = "Kit de trabalho - bom dia"; // a tarefa do Windows do bomdia.ps1 -Agendar; o "🌙 Fechar o dia" roda ela
 // ---- fim do ajuste
 
+// ---- sem piscar: o mesmo bloco da Home (home/view.js, onde esta explicado). O Dataview redesenha o bloco 2,5 s depois
+// de qualquer nota do cofre mudar, e comeca apagando tudo: o diario ficava em branco e a pagina pulava. Do segundo
+// desenho em diante, o painel se desenha numa div fora da tela, e a ultima linha deste arquivo troca tudo de uma vez.
+// Texto desenhado com dv.el chega depois da troca: espere com await dv.api.renderValue(...).
+// A ultima linha deste arquivo tem de ser o dv.container.trocar?.().
+const bloco = dv.component;
+if (bloco && "container" in bloco && !bloco.semPiscar) {
+  bloco.semPiscar = true;
+  const renderDoDataview = bloco.render;
+  bloco.render = async function () {
+    const real = this.container, fora = real.ownerDocument.createElement("div");
+    fora.trocar = () => real.replaceChildren(...fora.childNodes);
+    this.container = fora; // fora da tela, o maybeRefresh do Dataview nao comeca outro desenho por cima
+    try { await renderDoDataview.call(this); } finally { this.container = real; }
+    if (!real.hasChildNodes()) fora.trocar(); // o Dataview apagou o bloco para mostrar um erro: o erro aparece
+  };
+}
+
 const chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dataDe = x => x instanceof Date ? x.toISOString().slice(0, 10) : String(x).slice(0, 10);
 const data = (d, o) => { const t = d.toLocaleDateString("pt-BR", o); return t[0].toUpperCase() + t.slice(1); };
@@ -321,3 +339,4 @@ for (const [k, nome] of dias) {
   }
 }
 if (!andou.length) caixaO.createDiv({ cls: "dia-vazio", text: "Nenhum registro de trabalho." });
+dv.container.trocar?.(); // sem piscar (ver o alto): o desenho novo entra de uma vez; no primeiro, nao ha o que trocar

@@ -34,7 +34,7 @@ O código saiu de um cofre real, refeito e validado com o dono ao longo de uma n
 | `modelos/notas/` | As notas `Home.md`, `Quadro geral.md` e `Hábitos.md` |
 | `modelos/snippets/painel-platina.css` | Opcional: o preto platinado para o tema Minimal (`guias/modulos.md`, "O tema") |
 | `modelos/snippets/notas-leitura.css` | Opcional: as notas comuns mais visuais, com os atalhos e a divisa (`guias/modulos.md`, "As notas: humano em cima, IA embaixo") |
-| `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo e que a ficha acha os checkpoints num cofre de teste (precisa do node). Também falha se a pasta citar o nome da máquina em que roda ou uma palavra da lista de nomes privados de quem mantém a skill |
+| `testar.ps1` | Depois de mudar um modelo: confere, sem o Obsidian, que as views compilam, que o `quadro/` não tem `await` no topo, que a Home e o dia não piscam ao redesenhar (`teste/sem-piscar.js`) e que a ficha acha os checkpoints num cofre de teste (precisa do node). Também falha se a pasta citar o nome da máquina em que roda ou uma palavra da lista de nomes privados de quem mantém a skill |
 | `teste/obsidian-falso.js` | Roda o `quadro/` fora do Obsidian, só lendo uma pasta: os cartões, os checkpoints e o texto de cada ficha, em JSON. O `testar.ps1` usa; serve também para medir num cofre de verdade |
 
 ## Pastas privadas

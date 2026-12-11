@@ -147,6 +147,7 @@ A navegação no alto vai para ontem, para a Home, para amanhã e para o **diár
 - **Colunas:** à esquerda, o que espera por você; à direita, o que está em andamento (curto, em cima) e o drill-down do que andou.
 - **Lembretes:** a agenda mostra as notas de `PASTA_LEMBRETES` com `lembrar:` (datas) no dia e nos três dias antes; no dia, vira um chip. O vigia do kit avisa no Windows.
 - **Pé da nota:** as caixas de escrita (notas do dia e revisão do dia) ficam lado a lado, num callout `colunas` com um callout por caixa; o CSS do `dia/` faz a grade.
+- **Sem piscar:** como a Home, o painel do dia monta fora da tela e troca de uma vez quando o Dataview o redesenha (a cada nota que muda no cofre). Ao acrescentar uma parte, desenhe antes da última linha (`dv.container.trocar?.()`) e espere o texto do `dv.el` com `await dv.api.renderValue(...)`.
 
 
 | Nome no bloco de ajuste de `dia/view.js` | O que é |
