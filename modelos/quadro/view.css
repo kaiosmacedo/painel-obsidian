@@ -39,6 +39,17 @@
 .qg-projeto { font-weight:600; line-height:1.3; margin-top:2px; }
 .qg-resumo { font-size:.85em; line-height:1.35; color:var(--text-muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .qg-mais { font-size:.8em; color:var(--text-muted); margin-top:6px; }
+/* Aguardando terceiros: nao e trabalho do dono, entao nao e cartao; uma linha por frente, tracejada na cor da area */
+.qg-espera { display:flex; flex-direction:column; gap:4px; }
+.qg a.qg-espera-item { display:grid; grid-template-columns:auto minmax(0, 1fr) minmax(0, 1.3fr) auto; align-items:baseline; gap:10px; padding:6px 12px;
+  border-radius:8px; border:1px dashed var(--pn-borda, var(--background-modifier-border)); border-left:3px dashed var(--qg-cor);
+  color:var(--text-normal); text-decoration:none; cursor:pointer; transition:background .15s ease; }
+.qg a.qg-espera-item:hover, .qg a.qg-espera-item:focus-visible { outline:none; background:color-mix(in srgb, var(--qg-cor) 8%, transparent); }
+.qg-espera-item .qg-area { font-size:.72em; }
+.qg-espera-item .qg-projeto { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qg-quem { font-size:.85em; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qg-espera-item .qg-idade { font-size:.8em; }
+.qg-f-extra.qg-parado { color:var(--color-orange); font-weight:600; }
 .qg a.qg-abrir { margin-left:auto; font-size:.8em; font-weight:normal; color:var(--text-muted); text-decoration:none; }
 .qg a.qg-abrir:hover { color:var(--text-accent); }
 

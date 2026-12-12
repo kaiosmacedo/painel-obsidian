@@ -176,7 +176,10 @@ const exigir = m => {
       if (novo) { redesenho = f?.cls.includes("qg-ficha-aberta") && janela.qgFicha.dono === novo ? "segue" : "desistiu"; el.solto = false; doc.sobOMouse = null; }
       janela.qgFicha?.fechar();
     }
+    // aguardando terceiros: a linha da lista curta (nao e cartao), com quem e ha quantos dias
+    const linhaEspera = container.todos(e => e.cls.split(" ").includes("qg-espera-item") && e.attrs["aria-label"] === `${c.projeto}: abrir o último registro`)[0];
     saida.push({ area: c.area, coluna: c.coluna, projeto: c.projeto, visivel: !!el, marca: c.checkpoint, registros: c.registros.length, ms, fichaHtml,
+      aguarda: c.aguarda ?? "", cobrar: !!c.cobrar, espera: linhaEspera ? linhaEspera.children.map(x => x.texto).join(" | ") : "",
       checkpoints: cps.map(cp => ({ titulo: cp.titulo, quando: cp.quando, maquina: cp.maquina ?? "", porNome: cp.porNome,
         arquivos: cp.arquivos.map(a => ({ nome: a.nome, onde: a.onde, alvo: a.alvo, tamanho: a.tamanho ?? null, falta: !!a.falta, rotulo: a.rotulo ?? "" })) })),
       ficha, fichaToda, redesenho,

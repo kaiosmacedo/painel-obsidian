@@ -86,6 +86,7 @@ const cor = q.cor ?? (() => "var(--text-muted)");
 const cartoes = q.cartoes ?? [];
 const esperando = cartoes.filter(c => c.coluna === "Esperando você");
 const andamento = cartoes.filter(c => c.coluna === "Em andamento");
+const aguardando = cartoes.filter(c => c.coluna === "Aguardando terceiros").sort((a, b) => (b.diasEspera ?? -1) - (a.diasEspera ?? -1)); // kit 0.51.0
 // o pendente do ultimo registro, nos dois formatos (na linha do rotulo ou em tarefas embaixo), pelo leitor do quadro
 const pendenteDe = async alvo => {
   const f = app.metadataCache.getFirstLinkpathDest(alvo, "");
@@ -121,6 +122,7 @@ const resumo = raiz.createDiv({ cls: "dia-resumo" });
 const chip = (n, txt, alerta) => { if (n) resumo.createSpan({ cls: "dia-chip" + (alerta ? " alerta" : ""), text: `${n} ${txt}` }); };
 chip(esperando.length, "esperando você");
 chip(parados, "parados há 3 dias ou mais", true);
+chip(aguardando.filter(c => c.cobrar).length, "aguardando terceiros há 5 dias ou mais: cobrar?", true);
 chip(recados.length, recados.length === 1 ? "recado para esta máquina" : "recados para esta máquina", true);
 chip(abertas.length, abertas.length === 1 ? "reunião aberta" : "reuniões abertas", true);
 const lembHoje = lembretes.filter(x => x.d === D).length;
@@ -294,6 +296,21 @@ for (const c of andamento) {
   l1.createSpan({ cls: "dia-idade" + (c.parado ? " parado" : ""), text: idade(c) });
 }
 if (!andamento.length) caixaA.createDiv({ cls: "dia-vazio", text: "Nada em andamento." });
+
+// aguardando terceiros: so aparece quando ha; quem e ha quantos dias, a espera mais longa no alto
+if (aguardando.length) {
+  titulo(dir, "Aguardando terceiros", null, String(aguardando.length));
+  const caixaG = dir.createDiv({ cls: "dia-caixa" });
+  for (const c of aguardando) {
+    const item = link(caixaG, c.link, "dia-item curto");
+    item.style.setProperty("--c", cor(c.area));
+    const l1 = item.createDiv({ cls: "dia-l1" });
+    l1.createSpan({ cls: "dia-area", text: c.area });
+    l1.createSpan({ cls: "dia-proj", text: c.projeto });
+    l1.createSpan({ cls: "dia-idade" + (c.cobrar ? " parado" : ""), text: q.espera ? q.espera(c) : idade(c) });
+    if (c.aguarda) item.createDiv({ cls: "dia-pend", text: `Aguarda ${c.aguarda}` });
+  }
+}
 
 // ---- o que andou, em drill-down: dia > area > projeto (o registro mais recente de cada um)
 const det = (pai, cls, chaveEst, abertoPadrao) => {

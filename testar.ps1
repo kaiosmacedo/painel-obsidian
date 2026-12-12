@@ -151,6 +151,17 @@ try {
     $r1 = & $rd ''; $r2 = & $rd '|outro'
     Exigir ($r1.redesenho -eq 'segue' -and $r1.ficha -match 'Decidir a cor') "D: com o painel redesenhado por baixo do mouse, a ficha deveria abrir no cartao igual do desenho novo (veio: $($r1.redesenho))"
     Exigir ($r2.redesenho -eq 'desistiu') "D: se debaixo do mouse ficou outro cartao, a ficha nao deveria abrir (veio: $($r2.redesenho))"
+
+    # aguardando terceiros (kit 0.51.0): nao vira cartao, e sim uma linha com quem e ha quantos dias desde o aguarda_desde;
+    # com 5 dias ou mais, "cobrar?". Sem aguarda_desde, conta da data do registro do cartao
+    $d6 = (Get-Date).AddDays(-6).ToString('yyyy-MM-dd'); $d1 = (Get-Date).AddDays(-1).ToString('yyyy-MM-dd')
+    Gravar 'cofre\Central\Quadros\Area.md' "---`nkanban-plugin: board`n---`n`n## Aguardando terceiros`n`n- [ ] **Projeto E** · resumo E [[$d1 1000 TESTE Projeto E]]`n- [ ] **Projeto F** · resumo F [[$d1 1100 TESTE Projeto F]]`n" | Out-Null
+    & $reg "$d1 1000 TESTE Projeto E" TESTE 'Projeto E' "estado: aguardando`naguarda: 'a revisora (revisão da PR)'`naguarda_desde: $d6`n" '- **Feito:** cobrei'
+    & $reg "$d1 1100 TESTE Projeto F" TESTE 'Projeto F' "estado: aguardando`naguarda: 'o cliente'`n" '- **Feito:** mandei a planilha'
+    $esp = @(node (Join-Path $PSScriptRoot 'teste\obsidian-falso.js') (Join-Path $t 'cofre') TESTE | Out-String | ConvertFrom-Json)
+    $E = $esp | Where-Object projeto -EQ 'Projeto E'; $F = $esp | Where-Object projeto -EQ 'Projeto F'
+    Exigir (-not $E.visivel -and $E.espera -eq 'Area | Projeto E | aguarda a revisora (revisão da PR) | há 6 dias · cobrar?' -and $E.cobrar) "E: a espera de 6 dias deveria ser uma linha, com quem e o cobrar (veio: '$($E.espera)')"
+    Exigir ($F.espera -eq 'Area | Projeto F | aguarda o cliente | há 1 dia' -and -not $F.cobrar) "F: sem aguarda_desde, a espera conta da data do registro (veio: '$($F.espera)')"
 } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 
 # 5. Esta pasta e copiada para um repositorio publico: nada de nome da empresa nem das maquinas do dono, no texto ou no
@@ -175,4 +186,4 @@ $achou = foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File)
 }
 Exigir (-not $achou) "a pasta da skill e publica e cita nome privado:`n$($achou -join "`n")"
 
-Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a Home e o dia nao piscam, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele, a ficha segue depois de um redesenho e a pasta nao cita nome privado.'
+Write-Output 'OK: as views compilam, o quadro/ nao tem await no topo, as notas chamam as views na ultima linha, a Home e o dia nao piscam, a ficha acha os checkpoints, a etiqueta da area filtra, cada pendente abre a conversa dele, o aguardando terceiros vira linha com quem e os dias, a ficha segue depois de um redesenho e a pasta nao cita nome privado.'

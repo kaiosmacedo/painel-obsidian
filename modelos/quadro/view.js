@@ -20,9 +20,11 @@ const SECOES = [ // os nomes sao os das colunas dos quadros, na ordem em que apa
   { nome: "Esperando você", alerta: true },
   { nome: "Em andamento", alerta: true },
   { nome: "A fazer" },
+  { nome: "Aguardando terceiros", espera: true }, // espera outra pessoa (kit 0.51.0): uma lista curta, com quem e ha quantos dias
   { nome: "Feito", dias: 7 }, // so a ultima semana; o resto fica no quadro da area
 ];
 const DIAS_PARADO = 3; // sem registro novo ha 3 dias ou mais: a idade fica laranja
+const DIAS_COBRAR = 5; // aguardando terceiros ha 5 dias ou mais: a espera fica laranja, com "cobrar?"
 // ---- fim do ajuste
 
 const opcoes = input ?? {};
@@ -92,7 +94,8 @@ if (PASTA_REGISTROS) for (const p of dv.pages(`"${PASTA_REGISTROS}"`)) {
     conversa: p.conversa ? String(p.conversa) : "", dona: p.dona ? String(p.dona) : "",
     nomeConversa: String(p.conversa_nome ?? ""), nomeDona: String(p.dona_nome ?? ""),
     continuaDe: lista(p.continua_de).map(String), nadaAntes: String(p.nada_antes ?? ""), artefatos: artefatosDe(p.artefatos),
-    pendenteDe: artefatosDe(p.pendente_de) }); // "conversa | pendente", no formato dos artefatos: rotulo = a conversa, alvo = o texto
+    pendenteDe: artefatosDe(p.pendente_de), // "conversa | pendente", no formato dos artefatos: rotulo = a conversa, alvo = o texto
+    aguarda: String(p.aguarda ?? ""), aguardaDesde: p.aguarda_desde ? String(p.aguarda_desde).slice(0, 10) : "" }); // o -Estado aguardando
 }
 for (const l of porProjeto.values()) l.sort((a, b) => b.nome.localeCompare(a.nome));
 
@@ -127,7 +130,12 @@ for (const p of quadros) for (const t of p.file.tasks) {
   const projeto = m ? m[1] : t.text;
   const registros = porProjeto.get(projeto.replace(/"/g, "'")) ?? [];
   const comConversa = registros.find(r => (r.dona || r.conversa) && r.maquina === MAQUINA) ?? registros.find(r => r.dona || r.conversa); // o registro mais recente do projeto com conversa que abre nesta maquina
+  // aguardando terceiros: quem e desde quando, do registro do cartao; sem aguarda_desde, conta da data do registro
+  const doCartao = registros.find(r => r.nome === reg);
+  const desde = doCartao?.aguardaDesde?.match(/^(\d{4})-(\d\d)-(\d\d)$/);
+  const diasEspera = desde ? Math.round((hoje - new Date(desde[1], desde[2] - 1, desde[3])) / 864e5) : dias;
   cartoes.push({
+    aguarda: doCartao?.aguarda ?? "", diasEspera, cobrar: SECOES.some(s => s.espera && s.nome === coluna) && diasEspera >= DIAS_COBRAR,
     area: p.file.name, coluna, dias, projeto, resumo: m?.[2] ?? "", link: reg ?? p.file.path,
     quando: d ? d[0] : "", hora: d ? `${d[4]}:${d[5]}` : "",
     parado: dias >= DIAS_PARADO && SECOES.some(s => s.alerta && s.nome === coluna),
@@ -137,6 +145,7 @@ for (const p of quadros) for (const t of p.file.tasks) {
 }
 cartoes.sort((a, b) => b.quando.localeCompare(a.quando));
 const idade = c => c.dias === null ? "" : c.dias <= 0 ? `hoje ${c.hora}` : c.dias === 1 ? "ontem" : `há ${c.dias} dias`;
+const espera = opcoes.espera = c => c.diasEspera === null ? "" : (c.diasEspera <= 0 ? "desde hoje" : c.diasEspera === 1 ? "há 1 dia" : `há ${c.diasEspera} dias`) + (c.cobrar ? " · cobrar?" : "");
 
 // ---- abrir: nota do cofre, endereco, arquivo do disco ou conversa (estes dois so na maquina do registro)
 const local = alvo => /^(file|claude):/i.test(alvo) || /^([A-Za-z]:[\\/]|\\\\)/.test(alvo);
@@ -471,6 +480,7 @@ const montar = async (c, caixa) => {
   cab.createSpan({ cls: "qg-f-estado", text: c.coluna });
   cab.createSpan({ cls: "qg-idade" + (c.parado ? " qg-parado" : ""), text: idade(c) });
   if (c.conversa) ligar(cab, "💬 conversa", c.conversa, MAQUINA, "qg-f-link qg-f-conversa");
+  if (c.aguarda) cab.createSpan({ cls: "qg-f-extra" + (c.cobrar ? " qg-parado" : ""), text: `aguarda ${c.aguarda}, ${espera(c)}` });
   const fora = !!ult.area && ult.area !== c.area; // o ultimo registro e de outro quadro: a frente segue la, em outra maquina
   if (fora) cab.createSpan({ cls: "qg-f-extra", text: `segue no quadro ${ult.area}, no ${ult.maquina}` });
   caixa.createDiv({ cls: "qg-f-proj", text: c.projeto });
@@ -636,6 +646,25 @@ const desenharQuadro = () => {
     // com uma area filtrada, o atalho abre o quadro dela (no Quadro geral tambem)
     const atalho = filtro ? quadroDe(filtro).file.path : opcoes.link;
     if (i === 0 && atalho) titulo.createEl("a", { cls: "internal-link qg-abrir", text: filtro ? `Abrir o quadro ${filtro} ↗` : "Abrir o Quadro geral ↗", href: atalho, attr: { "data-href": atalho } });
+    // aguardando terceiros: nao e trabalho do dono, entao nao vira cartao; uma linha por frente, a espera mais longa no alto
+    if (s.espera && itensSec.length) {
+      const lista = sec.createDiv({ cls: "qg-espera" });
+      for (const c of [...itensSec].sort((a, b) => (b.diasEspera ?? -1) - (a.diasEspera ?? -1))) {
+        const a = lista.createEl("a", { cls: "qg-espera-item", href: "#", attr: { "aria-label": `${c.projeto}: abrir o último registro`, "data-qg": `${c.area}|${c.projeto}` } });
+        a.style.setProperty("--qg-cor", cor(c.area));
+        a.onclick = e => abrir(c.link, e);
+        a.addEventListener("auxclick", e => { if (e.button === 1) abrir(c.link, e); });
+        if (c.registros.length && !app.isMobile) {
+          a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { ficha.x = e.clientX; ficha.y = e.clientY; agendar(c, a); } });
+          a.addEventListener("pointerleave", () => ficha.sair());
+        }
+        a.createSpan({ cls: "qg-area", text: c.area });
+        a.createSpan({ cls: "qg-projeto", text: c.projeto });
+        a.createSpan({ cls: "qg-quem", text: c.aguarda ? `aguarda ${c.aguarda}` : c.resumo });
+        a.createSpan({ cls: "qg-idade" + (c.cobrar ? " qg-parado" : ""), text: espera(c) });
+      }
+      continue;
+    }
     if (itensSec.length) {
       const grade = sec.createDiv({ cls: "qg-grade" });
       for (const c of itensSec) {

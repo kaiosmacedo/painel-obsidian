@@ -6,7 +6,7 @@
 // ---- ajuste ao cofre (a skill preenche na instalacao); "" desliga a parte
 const VIEW_QUADRO = "Central/Painel/quadro";          // o desenho do quadro (pasta com view.js)
 const NOTA_QUADRO = "Central/Quadro geral.md";        // a nota com o quadro inteiro
-const ESTADOS_NA_HOME = ["Esperando você", "Em andamento", "A fazer"];
+const ESTADOS_NA_HOME = ["Esperando você", "Em andamento", "A fazer", "Aguardando terceiros"]; // o ultimo vira lista curta (quem e ha quantos dias)
 const PASTA_REGISTROS = "Central/Diário de trabalho"; // registros "AAAA-MM-DD HHmm ..." com area e projeto: viram pontos no calendario
 const PASTA_DIARIO = "Diário";                        // notas diarias AAAA-MM-DD: sublinhado no calendario
 const CMD_DIARIO_HOJE = "periodic-notes:open-daily-note"; // core: "daily-notes"
@@ -103,7 +103,7 @@ if (la && PASTA_REGISTROS) {
   let nomes = []; try { nomes = fs.readdirSync(nodePath.join(la.raiz, PASTA_REGISTROS)).filter(n => /^\d{4}-\d\d-\d\d \d{4} .+\.md$/.test(n)); } catch { }
   for (const n of nomes) {
     const k = `${la.raiz}|${n}`;
-    if (!memo[k]) { const p = propsDe(la.ler(`${PASTA_REGISTROS}/${n}`)); memo[k] = { area: p.area ?? "", projeto: p.projeto ?? "", conversa: p.conversa ?? "", dona: p.dona ?? "", maquina: (p.maquina ?? n.split(" ")[2]).toUpperCase() }; }
+    if (!memo[k]) { const p = propsDe(la.ler(`${PASTA_REGISTROS}/${n}`)); memo[k] = { area: p.area ?? "", projeto: p.projeto ?? "", conversa: p.conversa ?? "", dona: p.dona ?? "", maquina: (p.maquina ?? n.split(" ")[2]).toUpperCase(), aguarda: (p.aguarda ?? "").replace(/''/g, "'"), aguardaDesde: p.aguarda_desde ?? "" }; }
     regsDeLa[n.replace(/\.md$/, "")] = memo[k];
   }
 }
@@ -220,6 +220,8 @@ const cor = DE_OUTRO_COFRE ? (area => DE_OUTRO_COFRE.cores?.[area] ?? "var(--tex
 
 // ---- os cartoes do quadro de outro cofre: os mesmos estados, a cor da area, a idade e o 💬; o clique abre o ultimo
 // registro la. Sem a ficha do Quadro geral (ela le o cofre inteiro de la) e sem as etiquetas das areas.
+// "Aguardando terceiros" (kit 0.51.0) nao vira cartao: uma linha por frente, com quem e ha quantos dias, como no Quadro geral.
+const ESPERA = "Aguardando terceiros", DIAS_COBRAR = 5;
 if (DE_OUTRO_COFRE) {
   const qd = esq.createDiv({ cls: "qg home-la" });
   if (!la) qd.createDiv({ cls: "cal-vazio", text: `O quadro mora no cofre ${DE_OUTRO_COFRE.cofre}, que não está neste computador.` });
@@ -235,8 +237,12 @@ if (DE_OUTRO_COFRE) {
       // cartao do kit: **Projeto** · resumo [[AAAA-MM-DD HHmm MAQUINA Projeto]]; em outro formato, o texto inteiro
       const m = t[1].match(/^\*\*(.+?)\*\*\s*·?\s*(.*?)\s*(?:\[\[([^\]|]+)(?:\|[^\]]*)?\]\])?\s*$/);
       const reg = m?.[3], d = reg?.match(/^(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)/);
-      cartoes.push({ area, coluna, projeto: m ? m[1] : t[1], resumo: m?.[2] ?? "", quadro: qp, reg: reg && regsDeLa[reg] ? reg : null,
-        dias: d ? Math.round((hoje - new Date(d[1], d[2] - 1, d[3])) / 864e5) : null, hora: d ? `${d[4]}:${d[5]}` : "", quando: reg ?? "" });
+      const dias = d ? Math.round((hoje - new Date(d[1], d[2] - 1, d[3])) / 864e5) : null;
+      // aguardando terceiros: quem e desde quando (aguarda_desde do registro; sem ele, a data do registro)
+      const rl = reg ? regsDeLa[reg] : null, desde = rl?.aguardaDesde?.match(/^(\d{4})-(\d\d)-(\d\d)$/);
+      const diasEspera = desde ? Math.round((hoje - new Date(desde[1], desde[2] - 1, desde[3])) / 864e5) : dias;
+      cartoes.push({ area, coluna, projeto: m ? m[1] : t[1], resumo: m?.[2] ?? "", quadro: qp, reg: reg && rl ? reg : null,
+        dias, hora: d ? `${d[4]}:${d[5]}` : "", quando: reg ?? "", aguarda: rl?.aguarda ?? "", diasEspera, cobrar: coluna === ESPERA && diasEspera >= DIAS_COBRAR });
     }
   }
   cartoes.sort((a, b) => b.quando.localeCompare(a.quando));
@@ -249,6 +255,20 @@ if (DE_OUTRO_COFRE) {
     const atalho = NOTA_QUADRO || (DE_OUTRO_COFRE.quadros?.length === 1 ? DE_OUTRO_COFRE.quadros[0] : "");
     if (i === 0 && atalho) abrirNota(titulo, atalho, "qg-abrir", `Abrir o quadro ${NOTA_QUADRO ? "geral" : areasDeLa[0]} ↗`, true);
     if (!doEstado.length) return;
+    if (estado === ESPERA) {
+      const lista = sec.createDiv({ cls: "qg-espera" });
+      for (const c of [...doEstado].sort((a, b) => (b.diasEspera ?? -1) - (a.diasEspera ?? -1))) {
+        const a = abrirNota(lista, c.reg ? `${PASTA_REGISTROS}/${c.reg}.md` : c.quadro, "qg-espera-item", "", true);
+        a.setAttr("aria-label", `${c.projeto}: abrir o último registro no cofre ${DE_OUTRO_COFRE.cofre}`);
+        a.style.setProperty("--qg-cor", cor(c.area));
+        a.createSpan({ cls: "qg-area", text: c.area });
+        a.createSpan({ cls: "qg-projeto", text: c.projeto });
+        a.createSpan({ cls: "qg-quem", text: c.aguarda ? `aguarda ${c.aguarda}` : c.resumo });
+        const n = c.diasEspera;
+        a.createSpan({ cls: "qg-idade" + (c.cobrar ? " qg-parado" : ""), text: n === null ? "" : (n <= 0 ? "desde hoje" : n === 1 ? "há 1 dia" : `há ${n} dias`) + (c.cobrar ? " · cobrar?" : "") });
+      }
+      return;
+    }
     const grade = sec.createDiv({ cls: "qg-grade" });
     for (const c of doEstado) {
       const a = abrirNota(grade, c.reg ? `${PASTA_REGISTROS}/${c.reg}.md` : c.quadro, "qg-card", "", true);

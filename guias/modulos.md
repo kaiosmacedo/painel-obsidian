@@ -16,8 +16,9 @@ As duas notas usam `cssclasses: painel`, que deixa a nota usar a largura da jane
 | `CONVERSAS_JSON` | A hora da troca de conta do Claude, por máquina: ver `guias/conversas.md`. Sem o arquivo, nada muda |
 | `PASTAS_CHECKPOINTS` | Onde ficam os resumos para decidir e as revisões (`["Central/Checkpoints", "Central/Semanas"]`): a ficha acha ali os checkpoints que os registros citam pelo nome. `[]` desliga essa busca |
 | `CORES` | Uma cor por área: `{ "Nome do arquivo": "#rrggbb" }`. Área sem cor fica cinza |
-| `SECOES` | As colunas, na ordem. `alerta: true` deixa a idade laranja quando parado; `dias: 7` mostra só os da última semana |
+| `SECOES` | As colunas, na ordem. `alerta: true` deixa a idade laranja quando parado; `dias: 7` mostra só os da última semana; `espera: true` ("Aguardando terceiros", do kit 0.51.0) desenha uma linha por frente, com quem se espera e há quantos dias, no lugar dos cartões |
 | `DIAS_PARADO` | Depois de quantos dias sem novidade a idade fica laranja |
+| `DIAS_COBRAR` | Na coluna de espera, depois de quantos dias a espera fica laranja, com "cobrar?" (5). Os dias contam do `aguarda_desde:` do registro; sem ele, da data do registro |
 
 O cartão `- [ ] **Projeto** · resumo [[registro]]` vira título, resumo e idade. A idade sai da data no nome do registro (`AAAA-MM-DD HHmm ...`). O clique abre o registro (com Ctrl, numa aba nova). Sem registro, o clique abre o quadro da área.
 
@@ -66,7 +67,7 @@ Um texto vazio (`""`) desliga a parte.
 |---|---|
 | `VIEW_QUADRO` | A pasta do `quadro/`. Vazio: a Home fica sem cartões |
 | `NOTA_QUADRO` | A nota Quadro geral: vira o atalho "Abrir o Quadro geral ↗", na ponta da primeira faixa de cartões |
-| `ESTADOS_NA_HOME` | As colunas que aparecem na Home |
+| `ESTADOS_NA_HOME` | As colunas que aparecem na Home. "Aguardando terceiros" sai como lista curta (quem e há quantos dias), como no quadro |
 | `PASTA_REGISTROS` | Registros de trabalho: viram os pontos coloridos do calendário e a lista do dia |
 | `PASTA_DIARIO` | O diário: sublinhado no calendário e "Diário do dia" |
 | `CMD_DIARIO_HOJE` | O comando que abre o diário de hoje: `periodic-notes:open-daily-note` ou `daily-notes` |
